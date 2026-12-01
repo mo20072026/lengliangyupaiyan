@@ -46,6 +46,7 @@
 
     .tabs {
       display: flex;
+      flex-wrap: wrap;
       border-bottom: 2px solid #e5e6eb;
       margin-bottom: 24px;
     }
@@ -227,6 +228,102 @@
       margin-top: -6px;
       margin-bottom: 10px;
     }
+
+    .win-table-wrap {
+      overflow-x: auto;
+      margin: 8px 0 12px;
+    }
+
+    .win-table {
+      width: 100%;
+      min-width: 760px;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    .win-table th, .win-table td {
+      border: 1px solid var(--border-color);
+      padding: 5px 6px;
+      text-align: center;
+      vertical-align: middle;
+    }
+
+    .win-table th {
+      background: #f0f7ff;
+      color: #1d4ed8;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .win-in {
+      width: 100%;
+      min-width: 60px;
+      padding: 4px 5px;
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+      font-size: 12px;
+      text-align: center;
+      box-sizing: border-box;
+    }
+
+    .win-eff-ok { color: #389e0d; font-weight: 600; }
+    .win-eff-warn { color: #d9363e; font-weight: 600; }
+
+    .win-del {
+      border: none;
+      background: #fff1f0;
+      color: #d9363e;
+      border-radius: 4px;
+      cursor: pointer;
+      padding: 3px 8px;
+      font-size: 13px;
+    }
+
+    .win-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin: 8px 0 12px;
+    }
+
+    .win-actions button {
+      padding: 7px 14px;
+      font-size: 13px;
+      border: 1px solid var(--primary-color);
+      background: #fff;
+      color: var(--primary-color);
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .win-actions button:hover { background: #e6f0ff; }
+
+    .win-quick {
+      font-size: 12px;
+      color: var(--text-muted);
+      background: #f7f9fc;
+      border: 1px solid #e5e6eb;
+      border-radius: 6px;
+      padding: 8px 12px;
+      line-height: 1.9;
+    }
+
+    .win-quick strong { color: #1d39c4; }
+
+    .win-check { margin: 14px 0; font-size: 12px; }
+
+    .win-check .win-crow {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 5px 8px;
+      border-bottom: 1px dashed #e5e6eb;
+    }
+
+    .win-check .win-crow span { min-width: 90px; }
+    .win-crow.good { background: #f6ffed; }
+    .win-crow.warn { background: #fff7e6; }
+    .win-crow.bad  { background: #fff1f0; }
   </style>
 </head>
 <body>
@@ -237,6 +334,7 @@
   <div class="tabs">
     <button class="tab-btn active" onclick="switchTab('hvac')">空调冷量/风量负荷及管径计算</button>
     <button class="tab-btn" onclick="switchTab('smoke')">排烟风管与风口尺寸校核与选型</button>
+    <button class="tab-btn" onclick="switchTab('natural')">自然排烟计算（窗户明细）</button>
     <button class="tab-btn" onclick="switchTab('cooling')">根据冷量选选风管与水/冷媒管径</button>
   </div>
 
@@ -389,10 +487,29 @@
       </div>
     </div>
 
-    <hr style="margin:24px 0; border:0; border-top:2px solid #e5e6eb;">
+  </div>
 
-    <div class="section-title">4. 自然排烟计算（GB 51251-2017）</div>
-    <div class="nat-hint">与上方机械排烟相互独立；同一防烟分区应采用同一种排烟方式（4.1.2）。两种口径可切换，结果均需按规范全文复核。</div>
+  <!-- 选项卡 2b：自然排烟计算（独立页签，窗户明细 + 双口径校核） -->
+  <div id="natural" class="tab-content">
+    <div class="section-title">自然排烟计算（GB 51251-2017）</div>
+    <div class="nat-hint">与「排烟风管与风口尺寸校核与选型」页签的机械排烟相互独立；同一防烟分区应采用同一种排烟方式（4.1.2）。两种口径可切换，结果均需按规范全文复核。</div>
+
+    <div class="section-title">1. 现有窗户明细（数量 / 尺寸 / 窗底距地高度）</div>
+    <div class="nat-hint">逐行录入已有或拟设的自然排烟窗，同一规格可用「数量」合并。<strong>距地高度指窗底距室内地面标高</strong>，用于按 4.3.3 判定是否位于储烟仓以内。修改后点「一键计算」生效；输入过程只更新汇总、不重绘表格。</div>
+    <div class="win-table-wrap">
+      <table class="win-table">
+        <thead><tr><th>#</th><th>净宽 W<br>(mm)</th><th>净高 Hw<br>(mm)</th><th>窗底距地 z<br>(m)</th><th>开启形式<br>(4.3.5)</th><th>开启角 θ<br>(°)</th><th>系数 η</th><th>数量 n<br>(樘)</th><th>可计入有效<br>面积 (m²)</th><th>操作</th></tr></thead>
+        <tbody id="natWinBody"></tbody>
+      </table>
+    </div>
+    <div class="win-actions">
+      <button type="button" onclick="addNatWindowRow()">+ 添加窗户</button>
+      <button type="button" onclick="applyNatQuick()">用模式 A 单窗规格生成一行</button>
+      <button type="button" onclick="initNatWindows()">恢复示例（3 行）</button>
+    </div>
+    <div class="win-quick" id="natWinQuick"></div>
+
+    <div class="section-title">2. 计算口径与场所参数</div>
     <div class="form-grid">
       <div class="form-group">
         <label>计算模式:</label>
@@ -456,6 +573,7 @@
           <label>自然排烟窗数量 n (个):</label>
           <input type="number" id="natWinCount" value="4" min="1" step="1">
         </div>
+        <div class="nat-hint" style="grid-column:1/-1;margin-top:-6px;">↑ 单窗规格不直接参与计算，仅用于「一键生成明细行」与快速估算对照；实际结果以上方窗户明细表为准。</div>
         <div class="form-group">
           <label>最远点至最近排烟窗水平距离 L (m):</label>
           <input type="number" id="natFarDist" value="20" step="0.5" min="0">
@@ -509,7 +627,7 @@
     <button class="btn-submit" onclick="calcNaturalSmoke()">一键计算自然排烟</button>
 
     <div class="result-card" id="natResult" style="display:none;">
-      <h2>三、自然排烟计算结果（<span id="natModeLabel">模式 A · 面积法</span>）</h2>
+      <h2>自然排烟计算结果（<span id="natModeLabel">模式 A · 面积法</span>）</h2>
 
       <div id="natAreaRows">
         <div class="result-item">所需有效排烟面积 A_req: <span class="highlight" id="natReqArea">0</span> m² <span id="natRatioNote"></span></div>
@@ -527,6 +645,8 @@
         <div class="result-item">水平距离 L 校核: <span id="natDistVerdict">--</span></div>
       </div>
 
+      <div class="win-check" id="natWinCheck"></div>
+
       <div id="natPlumeRows" style="display:none;">
         <div class="result-item">热释放速率对流部分 Qc = 0.7Q: <span class="highlight-blue" id="natQc">0</span> kW</div>
         <div class="result-item">火焰极限高度 Z1 = 0.166·Qc^(2/5): <span id="natZ1">0</span> m（Z <span id="natZCmp"></span> Z1）</div>
@@ -539,6 +659,7 @@
         <div class="result-item">所需有效排烟面积 A_req = V/(3600·v_eff)（4.6.3 注 2）: <span class="highlight" id="natReqArea2">0</span> m²</div>
         <div class="result-item">A_req 占防烟分区面积比例: <span class="highlight-blue" id="natReqPct">0</span> %</div>
         <div class="result-item"><strong>规范下限复核:</strong> <span id="natLowerNote"></span></div>
+        <div class="result-item"><strong>窗明细实得面积校核:</strong> <span id="natPlumeVerdict">--</span> <span id="natPlumeVerdictBadge" class="status-badge">--</span></div>
       </div>
 
       <div class="notice-box">
@@ -547,6 +668,9 @@
           <li><strong>水平距离（4.3.2）：</strong> 防烟分区内任一点至最近自然排烟窗（口）<span style="color:#d9363e;font-weight:bold;">不应大于 30m</span>；公共建筑净高 ≥6m 且具有自然对流条件时可至 37.5m，工业建筑尚不应大于空间净高的 2.8 倍。</li>
           <li><strong>储烟仓（4.6.2）：</strong> 自然排烟时厚度<span style="color:#d9363e;font-weight:bold;">不应小于空间净高的 20%，且不应小于 500mm</span>；其底部距地面高度应大于最小清晰高度。</li>
           <li><strong>有效面积（4.3.5）：</strong> 开窗角 &gt;70° 按窗面积计；≤70° 的悬窗按水平投影、平开窗按竖向投影；推拉窗按开启最大窗口面积；百叶窗按有效开口面积。</li>
+          <li><strong>设置高度（4.3.3-1）：</strong> 外墙上的自然排烟窗应在储烟仓以内；走道、室内净高 ≤3m 的区域可设于室内净高 1/2 以上。窗与储烟仓重叠高度按工程折算，仅重叠部分计入有效面积。</li>
+          <li><strong>开启装置（4.3.6）：</strong> 高位不便直接开启的窗应设距地 1.3m~1.5m 手动开启装置；净空 &gt;9m 中庭、面积 &gt;2000m² 的营业厅/展览厅/多功能厅尚应设集中手动与自动开启设施。</li>
+          <li><strong>分散布置（4.3.3-4）：</strong> 自然排烟窗宜分散均匀布置，每组长度不宜大于 3.0m。</li>
           <li><strong>顶开窗（4.6.3 注 2）：</strong> 自然排烟窗（口）面积＝计算排烟量 ÷ 排烟口处风速；顶开窗风速可按侧窗口部风速的 1.4 倍计。</li>
           <li><strong>中庭（4.6.5）：</strong> 中庭采用自然排烟时，排烟口处风速不应大于 0.5m/s 或 0.4m/s，本工具未内置中庭专用工况。</li>
           <li><strong>补风：</strong> 采用自然通风补风时，补风口有效面积宜不小于排烟开口有效面积的 1/2。</li>
@@ -603,20 +727,16 @@
 </div>
 
 <script>
+  // 通用页签切换：按 onclick 参数匹配按钮，不再依赖硬编码索引（页签已增至 4 个）
   function switchTab(tabId) {
-    document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+    const btns = document.querySelectorAll('.tab-btn');
     document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
-    
-    if (tabId === 'hvac') {
-      document.querySelectorAll('.tab-btn')[0].classList.add('active');
-      document.getElementById('hvac').classList.add('active');
-    } else if (tabId === 'smoke') {
-      document.querySelectorAll('.tab-btn')[1].classList.add('active');
-      document.getElementById('smoke').classList.add('active');
-    } else {
-      document.querySelectorAll('.tab-btn')[2].classList.add('active');
-      document.getElementById('cooling').classList.add('active');
-    }
+    btns.forEach(btn => {
+      const call = btn.getAttribute('onclick') || '';
+      btn.classList.toggle('active', call === "switchTab('" + tabId + "')");
+    });
+    const panel = document.getElementById(tabId);
+    if (panel) panel.classList.add('active');
   }
 
   function updateCustomLoad() {
@@ -904,7 +1024,196 @@
     document.getElementById('smokeResult').style.display = 'block';
   }
 
-  // --- 第二页（续）：自然排烟计算逻辑（GB 51251-2017） ---
+  // --- 独立页签：自然排烟计算逻辑（GB 51251-2017） ---
+
+  // --- 独立页签：现有窗户明细（数量 / 尺寸 / 窗底距地高度） ---
+  var NAT_WINDOWS = [];
+
+  function natActiveH() {
+    const mode = document.getElementById('natMode').value;
+    const id = (mode === 'plume') ? 'natPlumeH' : 'natHeight';
+    const v = parseFloat(document.getElementById(id).value);
+    return (isFinite(v) && v > 0) ? v : 3.8;
+  }
+
+  // 4.3.5 单窗有效面积系数（逐行）
+  function natWinEtaFor(r) {
+    const a = Math.max(0, Math.min(90, Number(r.angle)));
+    const eta = Math.max(0, Math.min(1, Number(r.eta)));
+    if (r.type === 'sliding' || r.type === 'louver' || r.type === 'custom') return eta;
+    return (a > 70) ? 1.0 : Math.sin(a * Math.PI / 180);
+  }
+
+  function natWinDefaults() {
+    return [
+      { w: 1200, h: 600,  z: 3.10, type: 'topHung',  angle: 70, eta: 0.70, count: 2 },
+      { w: 1000, h: 1000, z: 2.80, type: 'sideHung', angle: 80, eta: 0.70, count: 2 },
+      { w: 900,  h: 900,  z: 1.20, type: 'sliding',  angle: 90, eta: 0.50, count: 1 }
+    ];
+  }
+
+  function initNatWindows() {
+    NAT_WINDOWS = natWinDefaults();
+    renderNatWindows();
+  }
+
+  function natWinRowHtml(r, i) {
+    const opt = (v, t) => `<option value="${v}"${r.type === v ? ' selected' : ''}>${t}</option>`;
+    const types = opt('topHung', '悬窗') + opt('sideHung', '平开窗') + opt('sliding', '推拉窗')
+                + opt('louver', '百叶窗') + opt('custom', '自定义');
+    return `<tr>
+      <td>${i + 1}</td>
+      <td><input class="win-in" type="number" min="1" value="${r.w}" oninput="natWinSet(${i},'w',this.value)"></td>
+      <td><input class="win-in" type="number" min="1" value="${r.h}" oninput="natWinSet(${i},'h',this.value)"></td>
+      <td><input class="win-in" type="number" min="0" step="0.05" value="${r.z}" oninput="natWinSet(${i},'z',this.value)"></td>
+      <td><select class="win-in" onchange="natWinSet(${i},'type',this.value)">${types}</select></td>
+      <td><input class="win-in" type="number" min="0" max="90" value="${r.angle}" oninput="natWinSet(${i},'angle',this.value)"></td>
+      <td><input class="win-in" type="number" min="0" max="1" step="0.05" value="${r.eta}" oninput="natWinSet(${i},'eta',this.value)"></td>
+      <td><input class="win-in" type="number" min="0" step="1" value="${r.count}" oninput="natWinSet(${i},'count',this.value)"></td>
+      <td id="natWinEff${i}">--</td>
+      <td><button class="win-del" type="button" onclick="delNatWindowRow(${i})">×</button></td>
+    </tr>`;
+  }
+
+  function renderNatWindows() {
+    const body = document.getElementById('natWinBody');
+    if (!body) return;
+    body.innerHTML = NAT_WINDOWS.map(natWinRowHtml).join('');
+    updateNatWinQuick();
+  }
+
+  // 只回写数据 + 刷新汇总，不重绘表格（避免中文输入法 / 焦点丢失）
+  function natWinSet(i, key, v) {
+    if (!NAT_WINDOWS[i]) return;
+    const n = parseFloat(v);
+    NAT_WINDOWS[i][key] = (key === 'type') ? v : (isFinite(n) ? n : 0);
+    updateNatWinQuick();
+  }
+
+  function addNatWindowRow() {
+    const H = natActiveH();
+    NAT_WINDOWS.push({ w: 1000, h: 800, z: Math.max(0, Math.round((H - 0.8) * 100) / 100),
+                       type: 'topHung', angle: 70, eta: 0.70, count: 1 });
+    renderNatWindows();
+  }
+
+  function delNatWindowRow(i) {
+    if (NAT_WINDOWS.length <= 1) { alert('至少保留一行窗户明细'); return; }
+    NAT_WINDOWS.splice(i, 1);
+    renderNatWindows();
+  }
+
+  function applyNatQuick() {
+    const g = (id, d) => { const v = parseFloat(document.getElementById(id).value); return isFinite(v) ? v : d; };
+    const H = natActiveH();
+    NAT_WINDOWS.push({
+      w: g('natWinW', 1000), h: g('natWinH', 1000),
+      z: Math.max(0, Math.round((H - 0.9) * 100) / 100),
+      type: document.getElementById('natWindowType').value,
+      angle: g('natOpenAngle', 70), eta: g('natCustomEta', 0.70),
+      count: Math.max(1, Math.round(g('natWinCount', 4)))
+    });
+    renderNatWindows();
+  }
+
+  // 4.3.3-1 / 4.6.2 / 4.6.9：逐窗判定可计入储烟仓的有效面积
+  function collectNatWindows(H) {
+    const d = Math.max(0.2 * H, 0.5);
+    const zBottom = H - d;
+    const Hq = (H <= 3) ? H / 2 : (1.6 + 0.1 * H);
+    const relaxed = (H <= 3);
+    const zMin = relaxed ? H / 2 : zBottom;
+    const rows = [];
+    let gross = 0, eff = 0, effIn = 0, count = 0, bad = 0;
+    NAT_WINDOWS.forEach(function (r, i) {
+      const W = Math.max(0, Number(r.w)) / 1000;
+      const h = Math.max(0, Number(r.h)) / 1000;
+      const z = Math.max(0, Number(r.z));
+      const n = Math.max(0, Math.round(Number(r.count)));
+      const eta = natWinEtaFor(r);
+      const zTop = z + h;
+      const g = W * h * n;
+      const e = g * eta;
+      const hIn = Math.max(0, Math.min(zTop, H) - Math.max(z, zMin));
+      const eIn = W * hIn * n * eta;
+      let state = 'empty';
+      if (g > 0) state = (hIn >= h - 1e-9) ? 'full' : (hIn > 1e-9 ? 'partial' : 'none');
+      const overTop = zTop > H + 1e-9;
+      if (state === 'none' || state === 'empty' || overTop) bad++;
+      rows.push({ i: i + 1, W: W, h: h, z: z, zTop: zTop, n: n, eta: eta,
+                  g: g, e: e, hIn: hIn, eIn: eIn, state: state, overTop: overTop,
+                  needManual: z > 1.5, groupWarn: (W * n) > 3.0 });
+      gross += g; eff += e; effIn += eIn; count += n;
+      const cell = document.getElementById('natWinEff' + i);
+      if (cell) {
+        cell.className = (state === 'full') ? 'win-eff-ok' : 'win-eff-warn';
+        cell.innerHTML = eIn.toFixed(2) + '<br><small>' +
+          (state === 'full' ? '整窗计入' : state === 'partial' ? '部分计入' : state === 'none' ? '不计入' : '空行') + '</small>';
+      }
+    });
+    return { rows: rows, gross: gross, eff: eff, effIn: effIn, count: count,
+             d: d, zBottom: zBottom, Hq: Hq, zMin: zMin, relaxed: relaxed, bad: bad, H: H };
+  }
+
+  function updateNatWinQuick() {
+    const box = document.getElementById('natWinQuick');
+    if (!box) return;
+    const w = collectNatWindows(natActiveH());
+    box.innerHTML = '当前校核净高 <strong>H = ' + w.H.toFixed(2) + ' m</strong>（取自模式 A/B 的净高输入）；' +
+      '储烟仓最小厚度 d = <strong>' + w.d.toFixed(2) + ' m</strong>，仓底标高 <strong>' + w.zBottom.toFixed(2) + ' m</strong>；' +
+      '最小清晰高度 Hq = ' + w.Hq.toFixed(2) + ' m。' +
+      (w.relaxed ? '净高 ≤3m，按 4.3.3-1 但书窗底可设于 H/2 = ' + w.zMin.toFixed(2) + ' m 以上。'
+                 : '窗底应 ≥ ' + w.zMin.toFixed(2) + ' m 才计入有效面积。') + '<br>' +
+      '共 <strong>' + w.count + '</strong> 樘；总净面积 ' + w.gross.toFixed(2) + ' m²；总有效面积 ' + w.eff.toFixed(2) +
+      ' m²；<strong>位于储烟仓内可计入的有效面积 ' + w.effIn.toFixed(2) + ' m²</strong>；不满足高度要求的窗 <strong>' + w.bad + '</strong> 行。';
+    if (w.count > 0 && w.effIn <= 0) {
+      box.innerHTML += '<br><span style="color:#d9363e;font-weight:bold;">⚠ 当前净高 H=' + w.H.toFixed(2) +
+        'm 下，所有窗底均低于允许最低标高 ' + w.zMin.toFixed(2) +
+        'm，可计入面积为 0；切换计算模式会改变校核净高（模式 A 取「空间净高 H」，模式 B 取「空间净高 H」羽流法输入），请按实际窗底标高调整明细。</span>';
+    }
+  }
+
+  function renderNatWinCheck(w, Areq) {
+    const box = document.getElementById('natWinCheck');
+    if (!box) return;
+    const ok = w.effIn >= Areq;
+    const stateText = { full: '整窗位于储烟仓内', partial: '仅部分位于储烟仓内',
+                        none: '全部低于仓底，不计入', empty: '空行 / 尺寸为 0' };
+    let html = '<div class="section-title">窗户明细逐樘校核（4.3.3 / 4.3.5 / 4.3.6 / 4.6.2 / 4.6.9）</div>';
+    html += '<div class="nat-hint">储烟仓底标高 z_bottom = H − d = ' + w.zBottom.toFixed(2) +
+      ' m；允许设置的最低标高 z_min = <strong>' + w.zMin.toFixed(2) + ' m</strong>' +
+      (w.relaxed ? '（净高 ≤3m，4.3.3-1 但书：可设于 H/2 以上）' : '（4.3.3-1：外墙窗应在储烟仓以内）') +
+      '；最小清晰高度 Hq = ' + w.Hq.toFixed(2) + ' m。窗与储烟仓重叠高度按 ' +
+      'h_in = max(0, min(z+Hw, H) − max(z, z_min)) 折算，属工程折算，非规范原文公式。</div>';
+    w.rows.forEach(function (r) {
+      const cls = (r.state === 'full') ? 'good' : ((r.state === 'partial') ? 'warn' : 'bad');
+      html += '<div class="win-crow ' + cls + '">' +
+        '<span>#' + r.i + ' · ' + r.n + ' 樘</span>' +
+        '<span>窗底 z=' + r.z.toFixed(2) + ' m</span>' +
+        '<span>窗顶 ' + r.zTop.toFixed(2) + ' m</span>' +
+        '<span>' + stateText[r.state] + '</span>' +
+        '<span>计入 ' + r.eIn.toFixed(2) + ' m² / 全窗有效 ' + r.e.toFixed(2) + ' m²</span>' +
+        (r.overTop ? '<span style="color:#d9363e;font-weight:bold;">窗顶超出净高，数据异常</span>' : '') +
+        (r.needManual ? '<span>高位窗：按 4.3.6 应设距地 1.3~1.5m 手动开启装置</span>' : '') +
+        (r.groupWarn ? '<span>单行总宽 ' + (r.W * r.n).toFixed(2) + 'm &gt; 3.0m，宜分组（4.3.3-4）</span>' : '') +
+        '</div>';
+    });
+    if (w.count > 0 && w.effIn <= 0) {
+      html += '<div class="win-crow bad"><span>⚠ 所有窗均低于允许最低标高 ' + w.zMin.toFixed(2) +
+        'm，可计入面积为 0；请核对窗底距地高度与当前模式的净高输入。</span></div>';
+    }
+    html += '<div class="win-crow ' + (ok ? 'good' : 'bad') + '">' +
+      '<span><strong>合计</strong></span>' +
+      '<span>所需有效面积 ' + Areq.toFixed(2) + ' m²</span>' +
+      '<span>可计入 ' + w.effIn.toFixed(2) + ' m²</span>' +
+      '<span><strong>' + (ok ? '满足要求' : '不满足，尚缺 ' + (Areq - w.effIn).toFixed(2) + ' m²') + '</strong></span>' +
+      '</div>';
+    const areaVal = Number(document.getElementById('natArea').value);
+    if (w.H > 9 || areaVal > 2000) {
+      html += '<div class="win-crow warn"><span>按 4.3.6：净空 &gt;9m 的中庭或建筑面积 &gt;2000m² 的营业厅 / 展览厅 / 多功能厅，尚应设集中手动开启装置和自动开启设施。</span></div>';
+    }
+    box.innerHTML = html;
+  }
   function toggleNatMode() {
     const mode = document.getElementById('natMode').value;
     document.getElementById('natAreaPanel').style.display = (mode === 'area') ? 'block' : 'none';
@@ -914,6 +1223,7 @@
     document.getElementById('natModeLabel').innerText = (mode === 'area') ? '模式 A · 面积法简易校核' : '模式 B · 烟羽流法';
     document.getElementById('natResult').style.display = 'none';
     updateNatFormula(mode);
+    updateNatWinQuick();
   }
 
   function toggleNatRatio() {
@@ -966,7 +1276,8 @@
       box.innerHTML = '<strong>模式 A 公式与依据：</strong><br>' +
         'A_req = A × p（p=2% 房间/走道，GB 51251-2017 4.6.3-1、-4；中庭/高大空间 5% 为工程惯例）<br>' +
         'η = 1（开窗角 >70°）或 sinθ（≤70° 按投影面积，4.3.5）；A_eff = n × W × Hw × η<br>' +
-        'd_min = max(0.2H, 0.5m)（4.6.2）；Hq = H/2（H≤3m）或 1.6+0.1H（4.6.9）；V_min = max(60A, 15000) m³/h';
+        'd_min = max(0.2H, 0.5m)（4.6.2）；Hq = H/2（H≤3m）或 1.6+0.1H（4.6.9）；V_min = max(60A, 15000) m³/h<br>' +
+        'A_eff = Σ[W · h_in · n · η]（h_in 为窗与储烟仓重叠高度，4.3.3-1 / 4.3.5 / 4.6.2）；窗底 z &gt;1.5m 需按 4.3.6 设手动开启装置';
     } else {
       box.innerHTML = '<strong>模式 B 公式与依据（GB 51251-2017 4.6.6~4.6.13、4.6.3 注 2）：</strong><br>' +
         'Qc = 0.7Q；Z1 = 0.166·Qc^(2/5)<br>' +
@@ -997,24 +1308,17 @@
       if (place === 'atrium') { p = 0.05; pNote = '按 5% 计（中庭/高大空间工程惯例，非 GB 51251 强制条文）'; }
       if (place === 'custom') { p = num('natCustomRatio', 2) / 100; pNote = '按自定义比例计'; }
 
-      const wType = document.getElementById('natWindowType').value;
-      const angle = num('natOpenAngle', 70);
-      const customEta = num('natCustomEta', 0.70);
-      const eta = natWindowEta(wType, angle, customEta);
-      const W = num('natWinW', 1000) / 1000;
-      const Hw = num('natWinH', 1000) / 1000;
-      const n = Math.max(1, Math.round(num('natWinCount', 4)));
       const L = num('natFarDist', 20);
+      const win = collectNatWindows(H);
 
       const Areq = A * p;
-      const singleGross = Math.max(0, W * Hw);
-      const singleEff = singleGross * eta;
-      const Aeff = singleEff * n;
+      const Aeff = win.effIn;
       const gap = Math.max(0, Areq - Aeff);
-      const addN = singleEff > 0 ? Math.ceil(gap / singleEff) : 0;
+      const avgEff = win.count > 0 ? win.effIn / win.count : 0;
+      const addN = avgEff > 0 ? Math.ceil(gap / avgEff) : 0;
       const ok = Aeff >= Areq;
-      const dmin = natStorageDepth(H);
-      const Hq = natClearHeight(H);
+      const dmin = win.d;
+      const Hq = win.Hq;
       const Vmin = Math.max(60 * A, 15000);
 
       let dLimit = 30, dNote = '4.3.2 一般场所 ≤30m';
@@ -1023,13 +1327,12 @@
 
       document.getElementById('natReqArea').innerText = Areq.toFixed(2);
       document.getElementById('natRatioNote').innerText = '（' + pNote + '）';
-      document.getElementById('natEtaVal').innerText = eta.toFixed(3);
-      document.getElementById('natEtaNote').innerText = (wType === 'topHung' || wType === 'sideHung')
-        ? (angle > 70 ? '开窗角 >70° 按全窗面积（4.3.5）' : '开窗角 ≤70° 按投影面积 sinθ 折算（4.3.5）')
-        : '推拉/百叶/自定义按有效面积系数直接折算（4.3.5）';
-      document.getElementById('natSingleArea').innerText = singleGross.toFixed(3) + ' / ' + singleEff.toFixed(3);
+      const etaAvg = win.gross > 0 ? win.eff / win.gross : 0;
+      document.getElementById('natEtaVal').innerText = etaAvg.toFixed(3);
+      document.getElementById('natEtaNote').innerText = '窗明细逐行按 4.3.5 折算后的加权平均有效面积系数';
+      document.getElementById('natSingleArea').innerText = win.gross.toFixed(2) + ' / ' + win.eff.toFixed(2) + '（明细合计）';
       document.getElementById('natEffArea').innerText = Aeff.toFixed(2);
-      document.getElementById('natAreaVerdict').innerText = ok ? '实得有效面积满足要求' : '实得有效面积不足，需增大窗面积或增加窗数量';
+      document.getElementById('natAreaVerdict').innerText = ok ? '计入储烟仓的有效面积满足要求' : '计入储烟仓的有效面积不足，需提高窗底标高或增窗';
       natBadge(document.getElementById('natAreaBadge'), ok, '校核合格', '校核不通过');
       document.getElementById('natAreaGap').innerText = gap.toFixed(2);
       document.getElementById('natAddWindows').innerText = addN;
@@ -1039,6 +1342,8 @@
       document.getElementById('natDistVerdict').innerText = (distOK ? '合格' : '超标') +
         '：L=' + L.toFixed(1) + 'm，限值 ' + dLimit + 'm（' + dNote +
         '；工业建筑尚应 ≤ ' + (2.8 * H).toFixed(1) + 'm）';
+      renderNatWinCheck(win, Areq);
+      updateNatWinQuick();
     } else {
       const H = num('natPlumeH', 9);
       const A = num('natPlumeArea', 400);
@@ -1094,11 +1399,25 @@
       document.getElementById('natLowerNote').innerText = (H <= 6)
         ? '空间净高 ≤6m，按 4.6.3-1 可直接采用面积法（模式 A，≥2% 房间面积）或机械排烟量 max(60A, 15000) m³/h；本模式为羽流法参考值。'
         : '空间净高 >6m，计算排烟量不应小于表 4.6.3 按净高/场所/喷淋线性插值所得的数值；Q 应按表 4.6.7 取值，请另行复核。';
+
+      const winB = collectNatWindows(H);
+      const okB = winB.effIn >= Areq;
+      document.getElementById('natPlumeVerdict').innerText =
+        '窗明细可计入有效面积 ' + winB.effIn.toFixed(2) + ' m² / 所需 ' + Areq.toFixed(2) +
+        ' m² → ' + (okB ? '满足' : '不满足，尚缺 ' + (Areq - winB.effIn).toFixed(2) + ' m²');
+      const badgeB = document.getElementById('natPlumeVerdictBadge');
+      badgeB.className = okB ? 'status-badge status-pass' : 'status-badge status-warn';
+      badgeB.innerText = okB ? '校核合格' : '校核不通过';
+      renderNatWinCheck(winB, Areq);
+      updateNatWinQuick();
     }
 
     updateNatFormula(mode);
     document.getElementById('natResult').style.display = 'block';
   }
+
+  // 页面加载即生成窗户明细示例（脚本位于 body 末尾，DOM 已就绪）
+  initNatWindows();
 
   function matchStandardSize(area) {
     const standardSizes = [
