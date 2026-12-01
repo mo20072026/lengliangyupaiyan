@@ -205,6 +205,28 @@
     .notice-box li {
       margin-bottom: 4px;
     }
+
+    .formula-box {
+      margin-top: 12px;
+      padding: 10px 12px;
+      background-color: #f0f7ff;
+      border: 1px solid #d6e4ff;
+      border-radius: 6px;
+      font-size: 12px;
+      color: #1d4ed8;
+      line-height: 1.8;
+    }
+
+    .formula-box strong {
+      color: #1d39c4;
+    }
+
+    .nat-hint {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: -6px;
+      margin-bottom: 10px;
+    }
   </style>
 </head>
 <body>
@@ -365,6 +387,174 @@
           <li><strong>墙面安装高度：</strong> 若采用墙面排烟口，其上边缘距室内地坪高度<span style="color:#d9363e;font-weight:bold;">不应小于 2.0m</span>。</li>
         </ul>
       </div>
+    </div>
+
+    <hr style="margin:24px 0; border:0; border-top:2px solid #e5e6eb;">
+
+    <div class="section-title">4. 自然排烟计算（GB 51251-2017）</div>
+    <div class="nat-hint">与上方机械排烟相互独立；同一防烟分区应采用同一种排烟方式（4.1.2）。两种口径可切换，结果均需按规范全文复核。</div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>计算模式:</label>
+        <select id="natMode" onchange="toggleNatMode()">
+          <option value="area" selected>模式 A · 面积法简易校核（净高 ≤ 6m）</option>
+          <option value="plume">模式 B · 烟羽流法（4.6.6~4.6.13）</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- 模式 A：面积法简易校核 -->
+    <div id="natAreaPanel">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>排烟场所面积 A (m²):</label>
+          <input type="number" id="natArea" value="400" min="1">
+        </div>
+        <div class="form-group">
+          <label>空间净高 H (m):</label>
+          <input type="number" id="natHeight" value="3.8" step="0.1" min="1">
+        </div>
+        <div class="form-group">
+          <label>场所类型（所需面积比例）:</label>
+          <select id="natPlaceType" onchange="toggleNatRatio()">
+            <option value="room" selected>房间 / 走道 / 回廊（2%，4.6.3-1、-4）</option>
+            <option value="atrium">中庭 / 高大空间 ≤12m（5%，工程惯例）</option>
+            <option value="custom">自定义比例</option>
+          </select>
+        </div>
+        <div class="form-group" id="natCustomRatioGroup" style="display:none;">
+          <label>自定义所需面积比例 (%):</label>
+          <input type="number" id="natCustomRatio" value="2" step="0.1" min="0.1">
+        </div>
+        <div class="form-group">
+          <label>自然排烟窗窗型:</label>
+          <select id="natWindowType" onchange="toggleNatEta()">
+            <option value="topHung" selected>悬窗（≤70° 按水平投影，4.3.5-1）</option>
+            <option value="sideHung">平开窗（≤70° 按竖向投影，4.3.5-2）</option>
+            <option value="sliding">推拉窗（按开启最大窗口面积，4.3.5-3）</option>
+            <option value="louver">百叶窗（按有效开口面积，4.3.5-4）</option>
+            <option value="custom">自定义有效面积系数</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>窗扇开启角 θ (°，0 关闭 / 90 全开):</label>
+          <input type="number" id="natOpenAngle" value="70" min="1" max="90">
+        </div>
+        <div class="form-group" id="natCustomEtaGroup" style="display:none;">
+          <label>有效面积系数 η (0~1，推拉/百叶/自定义):</label>
+          <input type="number" id="natCustomEta" value="0.70" step="0.05" min="0" max="1">
+        </div>
+        <div class="form-group">
+          <label>单窗净宽 W (mm):</label>
+          <input type="number" id="natWinW" value="1000" step="50" min="1">
+        </div>
+        <div class="form-group">
+          <label>单窗净高 Hw (mm):</label>
+          <input type="number" id="natWinH" value="1000" step="50" min="1">
+        </div>
+        <div class="form-group">
+          <label>自然排烟窗数量 n (个):</label>
+          <input type="number" id="natWinCount" value="4" min="1" step="1">
+        </div>
+        <div class="form-group">
+          <label>最远点至最近排烟窗水平距离 L (m):</label>
+          <input type="number" id="natFarDist" value="20" step="0.5" min="0">
+        </div>
+      </div>
+    </div>
+
+    <!-- 模式 B：烟羽流法 -->
+    <div id="natPlumePanel" style="display:none;">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>空间净高 H (m):</label>
+          <input type="number" id="natPlumeH" value="9" step="0.1" min="1">
+        </div>
+        <div class="form-group">
+          <label>防烟分区面积 A (m²):</label>
+          <input type="number" id="natPlumeArea" value="400" min="1">
+        </div>
+        <div class="form-group">
+          <label>场所 / 喷淋（决定表 4.6.3 侧窗风速）:</label>
+          <select id="natPlumeCase" onchange="syncNatCase()">
+            <option value="office_no">办公室 / 学校 · 无喷淋（v=0.94）</option>
+            <option value="office_yes" selected>办公室 / 学校 · 有喷淋（v=0.64）</option>
+            <option value="shop_no">商店 / 展览厅 · 无喷淋（v=1.06）</option>
+            <option value="shop_yes">商店 / 展览厅 · 有喷淋（v=0.78）</option>
+            <option value="custom">自定义风速</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>火灾热释放速率 Q (kW，按表 4.6.7 取值):</label>
+          <input type="number" id="natQ" value="1500" step="100" min="1">
+        </div>
+        <div class="form-group">
+          <label>燃料面至烟层底部高度 Z (m，留空按 Hq 自动取):</label>
+          <input type="number" id="natZ" placeholder="留空 = 最小清晰高度 Hq" step="0.1" min="0.1">
+        </div>
+        <div class="form-group">
+          <label>侧窗自然排烟口处风速 v (m/s):</label>
+          <input type="number" id="natWindV" value="0.64" step="0.01" min="0.01">
+        </div>
+        <div class="form-group">
+          <label>是否顶开窗（风速按侧窗 1.4 倍，4.6.3 注 2）:</label>
+          <select id="natTopVent">
+            <option value="no" selected>侧窗（v 原值）</option>
+            <option value="yes">顶部排烟窗（v × 1.4）</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn-submit" onclick="calcNaturalSmoke()">一键计算自然排烟</button>
+
+    <div class="result-card" id="natResult" style="display:none;">
+      <h2>三、自然排烟计算结果（<span id="natModeLabel">模式 A · 面积法</span>）</h2>
+
+      <div id="natAreaRows">
+        <div class="result-item">所需有效排烟面积 A_req: <span class="highlight" id="natReqArea">0</span> m² <span id="natRatioNote"></span></div>
+        <div class="result-item">单窗有效面积系数 η: <span class="highlight-blue" id="natEtaVal">0</span> <span id="natEtaNote"></span></div>
+        <div class="result-item">单窗净面积 / 有效面积: <span id="natSingleArea">--</span> m²</div>
+        <div class="result-item">实得总有效排烟面积 A_eff: <span class="highlight" id="natEffArea">0</span> m²（n 扇合计）</div>
+        <div class="result-item">
+          <strong>校核结论:</strong> <span id="natAreaVerdict">--</span>
+          <span id="natAreaBadge" class="status-badge">--</span>
+        </div>
+        <div class="result-item">尚缺有效面积: <span class="highlight-blue" id="natAreaGap">0</span> m²；按当前单窗需再增加: <span id="natAddWindows">0</span> 扇</div>
+        <div class="result-item">储烟仓最小厚度 d_min（≥20%H 且 ≥0.5m，4.6.2）: <span id="natStorage">0</span> m</div>
+        <div class="result-item">最小清晰高度 Hq（4.6.9）: <span id="natClearH">0</span> m</div>
+        <div class="result-item">机械排烟对照量 V_min = max(60A, 15000)（4.6.3-1）: <span id="natMechV">0</span> m³/h</div>
+        <div class="result-item">水平距离 L 校核: <span id="natDistVerdict">--</span></div>
+      </div>
+
+      <div id="natPlumeRows" style="display:none;">
+        <div class="result-item">热释放速率对流部分 Qc = 0.7Q: <span class="highlight-blue" id="natQc">0</span> kW</div>
+        <div class="result-item">火焰极限高度 Z1 = 0.166·Qc^(2/5): <span id="natZ1">0</span> m（Z <span id="natZCmp"></span> Z1）</div>
+        <div class="result-item">轴对称型烟羽流质量流量 Mρ（4.6.11-1）: <span class="highlight" id="natMp">0</span> kg/s</div>
+        <div class="result-item">烟层温升 ΔT = K·Qc/(Mρ·Cp)，K=0.5（4.6.12）: <span id="natDeltaT">0</span> K <span id="natDeltaTBadge" class="status-badge">--</span></div>
+        <div class="result-item">烟层平均温度 T = T0 + ΔT（T0=293.15K）: <span id="natT">0</span> K</div>
+        <div class="result-item">计算排烟量 V = Mρ·T/(ρ0·T0)，ρ0=1.2（4.6.13）: <span class="highlight" id="natVol">0</span> m³/h</div>
+        <div class="result-item">储烟仓最小厚度 d_min（4.6.2）: <span id="natStorage2">0</span> m；最小清晰高度 Hq: <span id="natClearH2">0</span> m</div>
+        <div class="result-item">采用排烟口处风速 v_eff: <span id="natVeff">0</span> m/s <span id="natVeffNote"></span></div>
+        <div class="result-item">所需有效排烟面积 A_req = V/(3600·v_eff)（4.6.3 注 2）: <span class="highlight" id="natReqArea2">0</span> m²</div>
+        <div class="result-item">A_req 占防烟分区面积比例: <span class="highlight-blue" id="natReqPct">0</span> %</div>
+        <div class="result-item"><strong>规范下限复核:</strong> <span id="natLowerNote"></span></div>
+      </div>
+
+      <div class="notice-box">
+        <strong>⚠️ 自然排烟规范复核提示（GB 51251-2017）：</strong>
+        <ul>
+          <li><strong>水平距离（4.3.2）：</strong> 防烟分区内任一点至最近自然排烟窗（口）<span style="color:#d9363e;font-weight:bold;">不应大于 30m</span>；公共建筑净高 ≥6m 且具有自然对流条件时可至 37.5m，工业建筑尚不应大于空间净高的 2.8 倍。</li>
+          <li><strong>储烟仓（4.6.2）：</strong> 自然排烟时厚度<span style="color:#d9363e;font-weight:bold;">不应小于空间净高的 20%，且不应小于 500mm</span>；其底部距地面高度应大于最小清晰高度。</li>
+          <li><strong>有效面积（4.3.5）：</strong> 开窗角 &gt;70° 按窗面积计；≤70° 的悬窗按水平投影、平开窗按竖向投影；推拉窗按开启最大窗口面积；百叶窗按有效开口面积。</li>
+          <li><strong>顶开窗（4.6.3 注 2）：</strong> 自然排烟窗（口）面积＝计算排烟量 ÷ 排烟口处风速；顶开窗风速可按侧窗口部风速的 1.4 倍计。</li>
+          <li><strong>中庭（4.6.5）：</strong> 中庭采用自然排烟时，排烟口处风速不应大于 0.5m/s 或 0.4m/s，本工具未内置中庭专用工况。</li>
+          <li><strong>补风：</strong> 采用自然通风补风时，补风口有效面积宜不小于排烟开口有效面积的 1/2。</li>
+          <li><strong>适用边界：</strong> 本工具按轴对称型烟羽流计算，阳台溢出型、窗口型（4.6.11）未覆盖；结果仅供方案阶段校核，施工图设计须按规范全文与表 4.6.3、表 4.6.7 复核。</li>
+        </ul>
+      </div>
+
+      <div class="formula-box" id="natFormula"></div>
     </div>
   </div>
 
@@ -712,6 +902,202 @@
     document.getElementById('ductVelocity').innerText = ductV.toFixed(2);
 
     document.getElementById('smokeResult').style.display = 'block';
+  }
+
+  // --- 第二页（续）：自然排烟计算逻辑（GB 51251-2017） ---
+  function toggleNatMode() {
+    const mode = document.getElementById('natMode').value;
+    document.getElementById('natAreaPanel').style.display = (mode === 'area') ? 'block' : 'none';
+    document.getElementById('natPlumePanel').style.display = (mode === 'plume') ? 'block' : 'none';
+    document.getElementById('natAreaRows').style.display = (mode === 'area') ? 'block' : 'none';
+    document.getElementById('natPlumeRows').style.display = (mode === 'plume') ? 'block' : 'none';
+    document.getElementById('natModeLabel').innerText = (mode === 'area') ? '模式 A · 面积法简易校核' : '模式 B · 烟羽流法';
+    document.getElementById('natResult').style.display = 'none';
+    updateNatFormula(mode);
+  }
+
+  function toggleNatRatio() {
+    const isCustom = document.getElementById('natPlaceType').value === 'custom';
+    document.getElementById('natCustomRatioGroup').style.display = isCustom ? 'flex' : 'none';
+  }
+
+  function toggleNatEta() {
+    const t = document.getElementById('natWindowType').value;
+    const need = (t === 'sliding' || t === 'louver' || t === 'custom');
+    document.getElementById('natCustomEtaGroup').style.display = need ? 'flex' : 'none';
+  }
+
+  // 表 4.6.3 侧窗口部风速（m/s）：办公室/学校、商店/展览厅，无/有喷淋
+  function syncNatCase() {
+    const vMap = { office_no: 0.94, office_yes: 0.64, shop_no: 1.06, shop_yes: 0.78 };
+    const key = document.getElementById('natPlumeCase').value;
+    if (vMap[key] !== undefined) {
+      document.getElementById('natWindV').value = vMap[key];
+    }
+  }
+
+  // 4.6.9 最小清晰高度
+  function natClearHeight(H) {
+    return (H <= 3) ? H / 2 : (1.6 + 0.1 * H);
+  }
+
+  // 4.6.2 自然排烟储烟仓最小厚度
+  function natStorageDepth(H) {
+    return Math.max(0.2 * H, 0.5);
+  }
+
+  // 4.3.5 单窗有效面积系数
+  function natWindowEta(winType, angleDeg, customEta) {
+    const a = Math.max(0, Math.min(90, angleDeg));
+    const eta = Math.max(0, Math.min(1, customEta));
+    if (winType === 'sliding' || winType === 'louver' || winType === 'custom') return eta;
+    if (a > 70) return 1.0;
+    return Math.sin(a * Math.PI / 180);
+  }
+
+  function natBadge(el, ok, passText, warnText) {
+    el.className = ok ? 'status-badge status-pass' : 'status-badge status-warn';
+    el.innerText = ok ? passText : warnText;
+  }
+
+  function updateNatFormula(mode) {
+    const box = document.getElementById('natFormula');
+    if (mode === 'area') {
+      box.innerHTML = '<strong>模式 A 公式与依据：</strong><br>' +
+        'A_req = A × p（p=2% 房间/走道，GB 51251-2017 4.6.3-1、-4；中庭/高大空间 5% 为工程惯例）<br>' +
+        'η = 1（开窗角 >70°）或 sinθ（≤70° 按投影面积，4.3.5）；A_eff = n × W × Hw × η<br>' +
+        'd_min = max(0.2H, 0.5m)（4.6.2）；Hq = H/2（H≤3m）或 1.6+0.1H（4.6.9）；V_min = max(60A, 15000) m³/h';
+    } else {
+      box.innerHTML = '<strong>模式 B 公式与依据（GB 51251-2017 4.6.6~4.6.13、4.6.3 注 2）：</strong><br>' +
+        'Qc = 0.7Q；Z1 = 0.166·Qc^(2/5)<br>' +
+        'Mρ = 0.071·Qc^(1/3)·Z^(5/3) + 0.0018·Qc（Z > Z1）；Mρ = 0.032·Qc^(3/5)·Z（Z ≤ Z1）<br>' +
+        'ΔT = K·Qc/(Mρ·Cp)，K=0.5（自然排烟）、Cp=1.01 kJ/(kg·K)；T = T0 + ΔT<br>' +
+        'V = Mρ·T/(ρ0·T0)，T0=293.15K、ρ0=1.2 kg/m³；A_req = V / v_eff；顶开窗 v_eff = 1.4 × v_侧窗';
+    }
+  }
+
+  function calcNaturalSmoke() {
+    const num = function (id, dft) {
+      const v = parseFloat(document.getElementById(id).value);
+      return isFinite(v) ? v : dft;
+    };
+    const mode = document.getElementById('natMode').value;
+
+    document.getElementById('natAreaRows').style.display = (mode === 'area') ? 'block' : 'none';
+    document.getElementById('natPlumeRows').style.display = (mode === 'plume') ? 'block' : 'none';
+    document.getElementById('natModeLabel').innerText = (mode === 'area') ? '模式 A · 面积法简易校核' : '模式 B · 烟羽流法';
+
+    if (mode === 'area') {
+      const A = num('natArea', 400);
+      const H = num('natHeight', 3.8);
+      if (A <= 0 || H <= 0) { alert('请输入有效的排烟场所面积与空间净高'); return; }
+
+      const place = document.getElementById('natPlaceType').value;
+      let p = 0.02, pNote = '按 2% 计（4.6.3-1、-4）';
+      if (place === 'atrium') { p = 0.05; pNote = '按 5% 计（中庭/高大空间工程惯例，非 GB 51251 强制条文）'; }
+      if (place === 'custom') { p = num('natCustomRatio', 2) / 100; pNote = '按自定义比例计'; }
+
+      const wType = document.getElementById('natWindowType').value;
+      const angle = num('natOpenAngle', 70);
+      const customEta = num('natCustomEta', 0.70);
+      const eta = natWindowEta(wType, angle, customEta);
+      const W = num('natWinW', 1000) / 1000;
+      const Hw = num('natWinH', 1000) / 1000;
+      const n = Math.max(1, Math.round(num('natWinCount', 4)));
+      const L = num('natFarDist', 20);
+
+      const Areq = A * p;
+      const singleGross = Math.max(0, W * Hw);
+      const singleEff = singleGross * eta;
+      const Aeff = singleEff * n;
+      const gap = Math.max(0, Areq - Aeff);
+      const addN = singleEff > 0 ? Math.ceil(gap / singleEff) : 0;
+      const ok = Aeff >= Areq;
+      const dmin = natStorageDepth(H);
+      const Hq = natClearHeight(H);
+      const Vmin = Math.max(60 * A, 15000);
+
+      let dLimit = 30, dNote = '4.3.2 一般场所 ≤30m';
+      if (H >= 6) { dLimit = 37.5; dNote = '公共建筑净高 ≥6m 且有自然对流条件可放宽至 37.5m（4.3.2）'; }
+      const distOK = L <= dLimit;
+
+      document.getElementById('natReqArea').innerText = Areq.toFixed(2);
+      document.getElementById('natRatioNote').innerText = '（' + pNote + '）';
+      document.getElementById('natEtaVal').innerText = eta.toFixed(3);
+      document.getElementById('natEtaNote').innerText = (wType === 'topHung' || wType === 'sideHung')
+        ? (angle > 70 ? '开窗角 >70° 按全窗面积（4.3.5）' : '开窗角 ≤70° 按投影面积 sinθ 折算（4.3.5）')
+        : '推拉/百叶/自定义按有效面积系数直接折算（4.3.5）';
+      document.getElementById('natSingleArea').innerText = singleGross.toFixed(3) + ' / ' + singleEff.toFixed(3);
+      document.getElementById('natEffArea').innerText = Aeff.toFixed(2);
+      document.getElementById('natAreaVerdict').innerText = ok ? '实得有效面积满足要求' : '实得有效面积不足，需增大窗面积或增加窗数量';
+      natBadge(document.getElementById('natAreaBadge'), ok, '校核合格', '校核不通过');
+      document.getElementById('natAreaGap').innerText = gap.toFixed(2);
+      document.getElementById('natAddWindows').innerText = addN;
+      document.getElementById('natStorage').innerText = dmin.toFixed(2);
+      document.getElementById('natClearH').innerText = Hq.toFixed(2);
+      document.getElementById('natMechV').innerText = Math.round(Vmin);
+      document.getElementById('natDistVerdict').innerText = (distOK ? '合格' : '超标') +
+        '：L=' + L.toFixed(1) + 'm，限值 ' + dLimit + 'm（' + dNote +
+        '；工业建筑尚应 ≤ ' + (2.8 * H).toFixed(1) + 'm）';
+    } else {
+      const H = num('natPlumeH', 9);
+      const A = num('natPlumeArea', 400);
+      const Q = num('natQ', 1500);
+      const vInput = num('natWindV', 0.64);
+      const top = document.getElementById('natTopVent').value === 'yes';
+      const Zin = parseFloat(document.getElementById('natZ').value);
+      if (A <= 0 || H <= 0 || Q <= 0 || vInput <= 0) {
+        alert('请输入有效的净高、面积、热释放速率与排烟口风速'); return;
+      }
+
+      const Hq = natClearHeight(H);
+      const Z = (isFinite(Zin) && Zin > 0) ? Zin : Hq;
+      const vEff = top ? vInput * 1.4 : vInput;
+
+      const Qc = 0.7 * Q;
+      const Z1 = 0.166 * Math.pow(Qc, 2 / 5);
+      const above = Z > Z1;
+      let Mp;
+      if (above) {
+        Mp = 0.071 * Math.pow(Qc, 1 / 3) * Math.pow(Z, 5 / 3) + 0.0018 * Qc;
+      } else {
+        Mp = 0.032 * Math.pow(Qc, 3 / 5) * Z;
+      }
+
+      const K = 0.5;      // 自然排烟，4.6.12
+      const Cp = 1.01;    // kJ/(kg·K)
+      const T0 = 293.15;  // K
+      const rho0 = 1.2;   // kg/m³
+      const dT = K * Qc / (Mp * Cp);
+      const T = T0 + dT;
+      const V = Mp * T / (rho0 * T0);   // m³/s
+      const Vh = V * 3600;
+      const Areq = V / vEff;            // m²
+      const pct = Areq / A * 100;
+      const dmin = natStorageDepth(H);
+      const dTOK = dT >= 15;
+
+      document.getElementById('natQc').innerText = Math.round(Qc);
+      document.getElementById('natZ1').innerText = Z1.toFixed(2);
+      document.getElementById('natZCmp').innerText = above ? '>' : '≤';
+      document.getElementById('natMp').innerText = Mp.toFixed(3);
+      document.getElementById('natDeltaT').innerText = dT.toFixed(1);
+      natBadge(document.getElementById('natDeltaTBadge'), dTOK, '温升正常', '温升不足 15℃，按 4.6.8 需调整');
+      document.getElementById('natT').innerText = T.toFixed(1);
+      document.getElementById('natVol').innerText = Math.round(Vh);
+      document.getElementById('natStorage2').innerText = dmin.toFixed(2);
+      document.getElementById('natClearH2').innerText = Hq.toFixed(2);
+      document.getElementById('natVeff').innerText = vEff.toFixed(2);
+      document.getElementById('natVeffNote').innerText = top ? '（顶开窗 = 侧窗风速 × 1.4）' : '（侧窗风速）';
+      document.getElementById('natReqArea2').innerText = Areq.toFixed(2);
+      document.getElementById('natReqPct').innerText = pct.toFixed(2);
+      document.getElementById('natLowerNote').innerText = (H <= 6)
+        ? '空间净高 ≤6m，按 4.6.3-1 可直接采用面积法（模式 A，≥2% 房间面积）或机械排烟量 max(60A, 15000) m³/h；本模式为羽流法参考值。'
+        : '空间净高 >6m，计算排烟量不应小于表 4.6.3 按净高/场所/喷淋线性插值所得的数值；Q 应按表 4.6.7 取值，请另行复核。';
+    }
+
+    updateNatFormula(mode);
+    document.getElementById('natResult').style.display = 'block';
   }
 
   function matchStandardSize(area) {
