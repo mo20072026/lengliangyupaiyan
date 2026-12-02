@@ -366,6 +366,24 @@
     .scope-note ul { margin: 6px 0 0; padding-left: 18px; }
     .scope-note li { margin: 4px 0; }
     .scope-note b { color: #ad6800; }
+    /* v7：两页共用的应否设排烟判定区（单一 DOM 节点，随页签移动） */
+    .ns-judge-panel { margin: 0 0 14px; padding: 12px 14px 4px; border: 1px solid #adc6ff;
+      border-radius: 8px; background: #f7faff; }
+    .ns-judge-panel .section-title { margin-top: 2px; }
+    .ns-page-hint { font-size: 12px; line-height: 1.8; color: #7a4b00; background: #fffbe6;
+      border: 1px solid #ffe58f; border-left: 4px solid #faad14; border-radius: 6px;
+      padding: 8px 11px; margin: 0 0 14px; }
+    .ns-page-hint strong { color: #ad6800; }
+    .ns-consistency { font-size: 12.5px; line-height: 1.85; color: #595959;
+      background: #fafafa; border: 1px dashed #d9d9d9; border-radius: 6px;
+      padding: 7px 10px; margin: 8px 0 10px; }
+    .ns-cons-row { padding: 2px 0; }
+    .ns-cons-row .warn { color: #cf1322; }
+    .ns-cons-row .ok { color: #389e0d; }
+    .ns-consistency strong { color: #1d39c4; }
+    .ns-mirror { margin-top: 6px; padding-top: 6px; border-top: 1px dashed #ffe58f;
+      color: #1d39c4; font-weight: 600; }
+    .ns-mirror strong { color: #cf1322; }
   </style>
 </head>
 <body>
@@ -377,7 +395,6 @@
     <button class="tab-btn active" onclick="switchTab('hvac')">空调冷量/风量负荷及管径计算</button>
     <button class="tab-btn" onclick="switchTab('smoke')">排烟风管与风口尺寸校核与选型</button>
     <button class="tab-btn" onclick="switchTab('natural')">自然排烟计算（窗户明细）</button>
-    <button class="tab-btn" onclick="switchTab('needsmoke')">应否设置排烟判定（GB 55037-2022）</button>
     <button class="tab-btn" onclick="switchTab('cooling')">根据冷量选风管与水/冷媒管径</button>
   </div>
 
@@ -441,6 +458,81 @@
 
   <!-- 选项卡 2：机械排烟风管与风口尺寸校核与选型 -->
   <div id="smoke" class="tab-content">
+    <!-- v7：应否设排烟判定改为机械 / 自然两页共用的单一节点，随页签在 #nsSlotSmoke / #nsSlotNatural 之间移动 -->
+    <div id="nsSlotSmoke">
+      <div id="nsJudgePanel" class="ns-judge-panel">
+      <div class="section-title">应否设置排烟设施 · 判定（GB 55037-2022 第 8.2 节）｜机械 / 自然两页共用</div>
+      <div class="nat-hint">本页只回答「这个场所/部位要不要设排烟」，不计算排烟量。现行强制性工程建设规范 <strong>GB 55037-2022《建筑防火通用规范》</strong>（2023-06-01 实施，全文强制）8.2.2 / 8.2.5 按「场所性质 + 面积 + 走道长度 + 楼层 + 有无可开启外窗」组合判定；现行标准与之不一致的以其为准。本判定区为<strong>机械排烟 / 自然排烟两页共用的同一份表单</strong>：切换页签时自动跟随，参数与结论只有一份，任一侧修改两页同步；<strong>本判定不自动改写两页的计算输入</strong>，数值一致性请在下方结果中核对。</div>
+
+      <div class="section-title">1. 场所与部位参数</div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>场所 / 部位类型:</label>
+          <select id="nsPlace" onchange="syncNeedSmokeInputs()">
+            <option value="pub_occupied" selected>公共建筑 · 房间（经常有人停留，8.2.2-7）</option>
+            <option value="pub_combustible">公共建筑 · 房间（可燃物较多，8.2.2-8）</option>
+            <option value="atrium">中庭（8.2.2-9，无面积阈值）</option>
+            <option value="corridor_civil">民用建筑 · 疏散走道（8.2.2-10）</option>
+            <option value="corridor_ind">厂房 / 仓库 · 疏散走道（8.2.2-10）</option>
+            <option value="entertainment">歌舞娱乐放映游艺场所（8.2.2-6）</option>
+            <option value="ind_c_ground">地上丙类生产场所 / 丙类厂房内房间（8.2.2-1）</option>
+            <option value="ind_c_under">地下 / 半地下丙类生产场所（8.2.2-2）</option>
+            <option value="ind_d_ground">地上丁类生产场所（8.2.2-3）</option>
+            <option value="ind_d_under">地下 / 半地下丁类生产场所（8.2.2-4）</option>
+            <option value="ind_c_store">地上丙类库房（8.2.2-5）</option>
+            <option value="nowin_room">无可开启外窗 · 房间（8.2.5-1）</option>
+            <option value="nowin_area">无可开启外窗 · 区域（8.2.5-2）</option>
+          </select>
+        </div>
+        <div class="form-group ns-field" id="nsGrpA">
+          <label id="nsLblA">建筑面积 A (m²)</label>
+          <input type="number" id="nsArea" value="120" min="0" step="1">
+          <div class="ns-hintline" id="nsHintA">判定阈值：A &gt; 100 ㎡</div>
+        </div>
+        <div class="form-group ns-field off" id="nsGrpL">
+          <label id="nsLblL">疏散走道长度 L (m)</label>
+          <input type="number" id="nsCorridorL" value="25" min="0" step="1" disabled>
+          <div class="ns-hintline" id="nsHintL">本类型不适用</div>
+        </div>
+        <div class="form-group ns-field off" id="nsGrpT">
+          <label id="nsLblT">房间总建筑面积 (m²)</label>
+          <input type="number" id="nsTotalArea" value="150" min="0" step="1" disabled>
+          <div class="ns-hintline" id="nsHintT">本类型不适用</div>
+        </div>
+      </div>
+      <div class="ns-input-tip" id="nsInputTip">当前场所只需填写「建筑面积 A（m²）」，其余数值框与不适用的附加条件已置灰</div>
+      <div class="section-title">2. 附加条件（影响命中条款）</div>
+      <div class="ns-checks">
+        <label id="nsChkUnderground" class="off"><input type="checkbox" id="nsUnderground" onchange="syncNeedSmokeInputs()" disabled> 地下 / 半地下</label>
+        <label id="nsChkFloor4" class="off"><input type="checkbox" id="nsFloor4" onchange="syncNeedSmokeInputs()" disabled> 地上第四层及以上楼层</label>
+        <label id="nsChkH32" class="off"><input type="checkbox" id="nsH32" onchange="syncNeedSmokeInputs()" disabled> 建筑高度 &gt; 32m（厂房 / 仓库走道取 20m 阈值）</label>
+        <label id="nsChkOccupied" class="off"><input type="checkbox" id="nsOccupied" onchange="syncNeedSmokeInputs()" disabled> 经常有人停留或可燃物较多</label>
+      </div>
+      <div class="nat-hint">附加条件按上方「场所 / 部位类型」自动启用，不适用的条件会置灰且不参与判定。「经常有人停留或可燃物较多」是 8.2.2-1、8.2.2-7、8.2.5 等条款的前提；若实际不满足，相应条款不适用，请以建筑实际使用功能复核。8.2.5 两类场所本身即指「无可开启外窗」，已按无外窗判定。</div>
+
+      <button class="btn-submit" onclick="calcNeedSmoke()">一键判定应否设置排烟</button>
+
+      <div class="result-card" id="nsResult" style="display:none;">
+        <h2>判定结果 · GB 55037-2022 8.2（与 GB 55036-2022 11.3 配套）</h2>
+        <div class="nat-concl" id="nsVerdict"></div>
+        <div class="ns-consistency" id="nsConsistency"></div>
+        <div id="nsHits"></div>
+        <div class="notice-box">
+          <strong>⚠️ 适用边界（本工具未覆盖，需另行核实）：</strong>
+          <ul class="ns-boundary">
+            <li>汽车库 / 修车库（8.2.3、GB 50067）：除敞开式汽车库、地下一层中建筑面积 &lt;1000m² 的汽车库与修车库外均应设置；其排烟量与防烟分区按 GB 50067 专项规范，本工具不计算。</li>
+            <li>人防工程（GB 50098）、通行机动车的一 / 二 / 三类城市交通隧道（8.2.4）、地铁等专项规范未纳入。</li>
+            <li>GB 51251-2017 第 5 章「系统控制」、第 6~8 章施工 / 验收 / 维护，以及防烟系统（加压送风，GB 55036-2022 11.2）未做完整核实。</li>
+            <li>各地方标准与属地消防审查要点可能严于国标，未纳入；GB 51251-2017 是否存在局部修订条文未核实。</li>
+            <li>表 4.6.3 / 表 4.6.7 数值来自公开网络转录，正式设计与审查应以国家标准正式出版文本为准。</li>
+            <li>本判定只是「应否设置」的条文对照，不替代消防设计文件与审查结论。</li>
+          </ul>
+        </div>
+        <div class="formula-box" id="nsBasis"></div>
+      </div>
+      </div>
+    </div>
+    <div class="ns-page-hint" id="smokeJudgeHint">本页计算前请先在上方「应否设置排烟设施判定」确认是否应设；该判定区为机械 / 自然两页共用，切换页签时自动跟随、参数与结论同步。<strong>判定不自动改写本页计算输入</strong>，请按下方结果自行核对数值一致性。同一防烟分区应采用同一种排烟方式（GB 55036-2022 11.3.1，现行强条；GB 51251-2017 4.1.1 优先自然排烟）。<div class="ns-mirror" id="smokeJudgeMirror">尚未判定：请在上方共用判定区点「一键判定应否设置排烟」。</div></div>
     
     <div class="section-title">0. 计算工况与规范口径（GB 51251-2017 4.6 / GB 55036-2022 11.1）</div>
     <div class="form-grid">
@@ -635,6 +727,9 @@
 
   <!-- 选项卡 3：自然排烟计算（独立页签，窗户明细 + 双口径校核） -->
   <div id="natural" class="tab-content">
+    <!-- v7：共用判定区的自然页挂载点（初始为空，switchTab 时由 moveNeedSmokePanel 移入） -->
+    <div id="nsSlotNatural"></div>
+    <div class="ns-page-hint" id="natJudgeHint">本页计算前请先在上方「应否设置排烟设施判定」确认是否应设；该判定区为机械 / 自然两页共用，切换页签时自动跟随、参数与结论同步。<strong>判定不自动改写本页计算输入</strong>，请按下方结果自行核对数值一致性。同一防烟分区应采用同一种排烟方式（GB 55036-2022 11.3.1，现行强条；GB 51251-2017 4.1.1 优先自然排烟）。<div class="ns-mirror" id="natJudgeMirror">尚未判定：请在上方共用判定区点「一键判定应否设置排烟」。</div></div>
     <div class="section-title">自然排烟计算（GB 51251-2017）</div>
     <div class="nat-hint">按 <strong>GB 55036-2022 11.3.1</strong>（现行全文强制），同一防烟分区应采用同一种排烟方式，不得与机械排烟混用；GB 51251-2017 4.1.1 要求优先采用自然排烟（原 4.1.2 强条已由通规承接）。两种口径可切换，结果需按规范全文、表 4.6.3 / 表 4.6.7 复核，并以国家标准出版文本为准。</div>
 
@@ -820,79 +915,7 @@
     </div>
   </div>
 
-  <!-- 选项卡 4：应否设置排烟设施判定（GB 55037-2022 8.2，全文强制） -->
-  <div id="needsmoke" class="tab-content">
-    <div class="section-title">应否设置排烟设施 · 判定（GB 55037-2022 第 8.2 节）</div>
-    <div class="nat-hint">本页只回答「这个场所/部位要不要设排烟」，不计算排烟量。现行强制性工程建设规范 <strong>GB 55037-2022《建筑防火通用规范》</strong>（2023-06-01 实施，全文强制）8.2.2 / 8.2.5 按「场所性质 + 面积 + 走道长度 + 楼层 + 有无可开启外窗」组合判定；现行标准与之不一致的以其为准。判定后请到「机械排烟」或「自然排烟」页签做计算。</div>
-
-    <div class="section-title">1. 场所与部位参数</div>
-    <div class="form-grid">
-      <div class="form-group">
-        <label>场所 / 部位类型:</label>
-        <select id="nsPlace" onchange="syncNeedSmokeInputs()">
-          <option value="pub_occupied" selected>公共建筑 · 房间（经常有人停留，8.2.2-7）</option>
-          <option value="pub_combustible">公共建筑 · 房间（可燃物较多，8.2.2-8）</option>
-          <option value="atrium">中庭（8.2.2-9，无面积阈值）</option>
-          <option value="corridor_civil">民用建筑 · 疏散走道（8.2.2-10）</option>
-          <option value="corridor_ind">厂房 / 仓库 · 疏散走道（8.2.2-10）</option>
-          <option value="entertainment">歌舞娱乐放映游艺场所（8.2.2-6）</option>
-          <option value="ind_c_ground">地上丙类生产场所 / 丙类厂房内房间（8.2.2-1）</option>
-          <option value="ind_c_under">地下 / 半地下丙类生产场所（8.2.2-2）</option>
-          <option value="ind_d_ground">地上丁类生产场所（8.2.2-3）</option>
-          <option value="ind_d_under">地下 / 半地下丁类生产场所（8.2.2-4）</option>
-          <option value="ind_c_store">地上丙类库房（8.2.2-5）</option>
-          <option value="nowin_room">无可开启外窗 · 房间（8.2.5-1）</option>
-          <option value="nowin_area">无可开启外窗 · 区域（8.2.5-2）</option>
-        </select>
-      </div>
-      <div class="form-group ns-field" id="nsGrpA">
-        <label id="nsLblA">建筑面积 A (m²)</label>
-        <input type="number" id="nsArea" value="120" min="0" step="1">
-        <div class="ns-hintline" id="nsHintA">判定阈值：A &gt; 100 ㎡</div>
-      </div>
-      <div class="form-group ns-field off" id="nsGrpL">
-        <label id="nsLblL">疏散走道长度 L (m)</label>
-        <input type="number" id="nsCorridorL" value="25" min="0" step="1" disabled>
-        <div class="ns-hintline" id="nsHintL">本类型不适用</div>
-      </div>
-      <div class="form-group ns-field off" id="nsGrpT">
-        <label id="nsLblT">房间总建筑面积 (m²)</label>
-        <input type="number" id="nsTotalArea" value="150" min="0" step="1" disabled>
-        <div class="ns-hintline" id="nsHintT">本类型不适用</div>
-      </div>
-    </div>
-    <div class="ns-input-tip" id="nsInputTip">当前场所只需填写「建筑面积 A（m²）」，其余数值框与不适用的附加条件已置灰</div>
-    <div class="section-title">2. 附加条件（影响命中条款）</div>
-    <div class="ns-checks">
-      <label id="nsChkUnderground" class="off"><input type="checkbox" id="nsUnderground" onchange="syncNeedSmokeInputs()" disabled> 地下 / 半地下</label>
-      <label id="nsChkFloor4" class="off"><input type="checkbox" id="nsFloor4" onchange="syncNeedSmokeInputs()" disabled> 地上第四层及以上楼层</label>
-      <label id="nsChkH32" class="off"><input type="checkbox" id="nsH32" onchange="syncNeedSmokeInputs()" disabled> 建筑高度 &gt; 32m（厂房 / 仓库走道取 20m 阈值）</label>
-      <label id="nsChkOccupied" class="off"><input type="checkbox" id="nsOccupied" onchange="syncNeedSmokeInputs()" disabled> 经常有人停留或可燃物较多</label>
-    </div>
-    <div class="nat-hint">附加条件按上方「场所 / 部位类型」自动启用，不适用的条件会置灰且不参与判定。「经常有人停留或可燃物较多」是 8.2.2-1、8.2.2-7、8.2.5 等条款的前提；若实际不满足，相应条款不适用，请以建筑实际使用功能复核。8.2.5 两类场所本身即指「无可开启外窗」，已按无外窗判定。</div>
-
-    <button class="btn-submit" onclick="calcNeedSmoke()">一键判定应否设置排烟</button>
-
-    <div class="result-card" id="nsResult" style="display:none;">
-      <h2>判定结果 · GB 55037-2022 8.2（与 GB 55036-2022 11.3 配套）</h2>
-      <div class="nat-concl" id="nsVerdict"></div>
-      <div id="nsHits"></div>
-      <div class="notice-box">
-        <strong>⚠️ 适用边界（本工具未覆盖，需另行核实）：</strong>
-        <ul class="ns-boundary">
-          <li>汽车库 / 修车库（8.2.3、GB 50067）：除敞开式汽车库、地下一层中建筑面积 &lt;1000m² 的汽车库与修车库外均应设置；其排烟量与防烟分区按 GB 50067 专项规范，本工具不计算。</li>
-          <li>人防工程（GB 50098）、通行机动车的一 / 二 / 三类城市交通隧道（8.2.4）、地铁等专项规范未纳入。</li>
-          <li>GB 51251-2017 第 5 章「系统控制」、第 6~8 章施工 / 验收 / 维护，以及防烟系统（加压送风，GB 55036-2022 11.2）未做完整核实。</li>
-          <li>各地方标准与属地消防审查要点可能严于国标，未纳入；GB 51251-2017 是否存在局部修订条文未核实。</li>
-          <li>表 4.6.3 / 表 4.6.7 数值来自公开网络转录，正式设计与审查应以国家标准正式出版文本为准。</li>
-          <li>本判定只是「应否设置」的条文对照，不替代消防设计文件与审查结论。</li>
-        </ul>
-      </div>
-      <div class="formula-box" id="nsBasis"></div>
-    </div>
-  </div>
-
-  <!-- 选项卡 5：根据冷量直接推荐风管及管径 -->
+  <!-- 选项卡 4：根据冷量直接推荐风管及管径 -->
   <div id="cooling" class="tab-content">
     <div class="scope-note" id="coolingScope">
       <strong>⚠️ 规范定位与适用边界（按已知冷量反算风管 / 管径，非防排烟计算）</strong>
@@ -946,7 +969,7 @@
 </div>
 
 <script>
-  // 通用页签切换：按 onclick 参数匹配按钮，不再依赖硬编码索引（页签已增至 5 个）
+  // 通用页签切换：按 onclick 参数匹配按钮，不再依赖硬编码索引（页签为 4 个；判定区并入机械 / 自然两页）
   function switchTab(tabId) {
     const btns = document.querySelectorAll('.tab-btn');
     document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
@@ -956,6 +979,19 @@
     });
     const panel = document.getElementById(tabId);
     if (panel) panel.classList.add('active');
+    moveNeedSmokePanel(tabId);
+  }
+
+  // v7：应否设排烟判定区为单一 DOM 节点，随页签在机械 / 自然两页的挂载点之间移动。
+  // 表单只有一份 → id 全局唯一、参数与结论天然共享、任一侧修改两页同步。
+  function moveNeedSmokePanel(tabId) {
+    var panel = document.getElementById('nsJudgePanel');
+    if (!panel) return;
+    var host = (tabId === 'natural')
+      ? document.getElementById('nsSlotNatural')
+      : document.getElementById('nsSlotSmoke');
+    if (!host) return;
+    if (panel.parentNode !== host) host.appendChild(panel);
   }
 
   function updateCustomLoad() {
@@ -2030,6 +2066,60 @@
     return { required: required, hits: hits };
   }
 
+  // v7：同一份判定结论写到两页顶部只读镜像，避免两页各填一遍造成打架。
+  function renderNsMirror(r, p) {
+    var txt = '当前判定：<strong>' +
+      (r.required ? '应设置排烟等烟气控制措施' : '按所列条款可不设置排烟设施') +
+      '</strong>（' + (NS_LABEL[p.place] || p.place) + '）；判定区为两页共用，参数与结论自动同步。';
+    ['smokeJudgeMirror', 'natJudgeMirror'].forEach(function (id) {
+      var e = document.getElementById(id);
+      if (e) e.innerHTML = txt;
+    });
+  }
+
+  // v7：「只提示不联动」——判定用数值不覆盖两页计算输入，只做醒目一致性提示。
+  function renderNsConsistency(st, p, r) {
+    var box = document.getElementById('nsConsistency');
+    if (!box) return;
+    var readNum = function (id, d) {
+      var e = document.getElementById(id);
+      var v = parseFloat(e && e.value);
+      return isFinite(v) ? v : d;
+    };
+    var mech = readNum('smokeArea', 400);
+    var natA = readNum('natArea', 400);
+    var natB = readNum('natPlumeArea', 400);
+    var rows = [];
+    if (st.field === 'A' || st.field === 'T') {
+      var jv = (st.field === 'A') ? p.A : p.totalA;
+      var pairs = [['机械页防烟分区面积', mech], ['自然页模式 A 排烟场所面积', natA],
+                   ['自然页模式 B 排烟场所面积', natB]];
+      var diffs = pairs.filter(function (x) { return Math.abs(x[1] - jv) > 0.5; });
+      if (diffs.length) {
+        rows.push('<div class="ns-cons-row"><span class="warn">⚠️ 数值不一致：判定用 ' +
+          jv.toFixed(0) + ' ㎡，而 ' + diffs.map(function (x) {
+            return x[0] + ' ' + x[1].toFixed(0) + ' ㎡';
+          }).join('、') + '。<strong>按裁决「只提示不联动」，本工具不自动改写两页计算输入</strong>，请自行核对后分别填写。</span></div>');
+      } else {
+        rows.push('<div class="ns-cons-row"><span class="ok">✔ 判定用 ' + jv.toFixed(0) +
+          ' ㎡ 与两页计算输入一致。</span></div>');
+      }
+    } else if (st.field === 'L') {
+      rows.push('<div class="ns-cons-row"><span>判定用走道长度 L = ' + p.L.toFixed(0) +
+        ' m，与两页的面积量纲不同，不做数值比对；请按走道工况自行核对两端排烟口与间距。</span></div>');
+    } else {
+      rows.push('<div class="ns-cons-row"><span>本类型无面积条件（中庭无面积豁免 / 无面积条件），两页计算输入不受本判定约束。</span></div>');
+    }
+    if (!r.required) {
+      rows.push('<div class="ns-cons-row"><span class="warn">⚠️ 按 GB 55037-2022 8.2 所列条款，本场所<strong>可不设置排烟设施</strong>。'
+        + '机械 / 自然两页的排烟量与开窗面积计算结果仅供方案比较，不应作为「必须设置」的依据；'
+        + '是否仍按其他条款或地方标准设置，请另行复核。</span></div>');
+    }
+    rows.push('<div class="ns-cons-row"><span>判定区两页共用：同一防烟分区应采用同一种排烟方式'
+      + '（GB 55036-2022 11.3.1，现行强条；GB 51251-2017 4.1.1 优先自然排烟），不得机械与自然混用。</span></div>');
+    box.innerHTML = rows.join('');
+  }
+
   function calcNeedSmoke() {
     const num = function (id, d) {
       const e = document.getElementById(id);
@@ -2068,8 +2158,8 @@
          '<span>阈值：' + st.thr + '</span>' +
          '<span>附加条件：' + extraTxt + '</span></div>';
     h += '<div class="crow warn"><span><strong>后续计算</strong></span>' +
-         '<span>应设排烟 → 到「排烟风管与风口尺寸校核与选型」页签按 4.6.3 算量并做风口 / 风管 / 补风校核</span>' +
-         '<span>或到「自然排烟计算（窗户明细）」页签按 4.6.3 与 4.6.5 算有效开窗面积</span>' +
+         '<span>应设排烟 → <strong>本页</strong>按 4.6.3 算量并做风口 / 风管 / 补风校核（机械排烟）</span>' +
+         '<span>或切到「自然排烟计算（窗户明细）」按 4.6.3 与 4.6.5 算有效开窗面积；判定区随页签一同移动，参数无需重填</span>' +
          '<span>同一防烟分区应采用同一种排烟方式（GB 55036-2022 11.3.1，现行强条；GB 51251-2017 4.1.1 优先自然排烟）</span></div>';
     v.innerHTML = h;
 
@@ -2088,6 +2178,8 @@
       'GB 51251-2017 4.1.1（优先自然排烟）、4.6.3（排烟量）、4.6.5（中庭）、2.1.1（中庭定义：贯通≥3 层、对边最小净距 ≥6m、最小投影面积 >100m²、二层及以上周边有连通场所或回廊）。<br>' +
       '表 4.2.4「净高 >6m 且具有自然对流条件时长边 ≤75m」仅见于考试资料，国标表注未载，<strong>本工具不采信</strong>；按表 4.2.4 正文 H>6m 长边 ≤60m 执行。';
     document.getElementById('nsResult').style.display = 'block';
+    renderNsMirror(r, p);
+    renderNsConsistency(st, p, r);
   }
 
   function matchStandardSize(area) {
@@ -2128,6 +2220,8 @@
 
   // v5：页面载入后按默认场所类型初始化输入区（后置灰不适用的数值框与附加条件）
   syncNeedSmokeInputs();
+  // v7：判定区初始归位到机械页挂载点（HTML 静态已在此处，调用一次保证切页后也能复位）
+  moveNeedSmokePanel('smoke');
 </script>
 
 </body>
