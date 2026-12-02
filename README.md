@@ -359,6 +359,13 @@
     .ns-input-tip { font-size: 12px; line-height: 1.7; color: #1d39c4;
       background: #f0f5ff; border: 1px solid #adc6ff; border-radius: 6px;
       padding: 7px 10px; margin: 0 0 12px; }
+    .scope-note { font-size: 12px; line-height: 1.8; color: #7a4b00;
+      background: #fffbe6; border: 1px solid #ffe58f; border-radius: 6px;
+      padding: 9px 12px; margin: 0 0 14px; }
+    .scope-note > strong { color: #ad6800; font-size: 13px; }
+    .scope-note ul { margin: 6px 0 0; padding-left: 18px; }
+    .scope-note li { margin: 4px 0; }
+    .scope-note b { color: #ad6800; }
   </style>
 </head>
 <body>
@@ -371,11 +378,20 @@
     <button class="tab-btn" onclick="switchTab('smoke')">排烟风管与风口尺寸校核与选型</button>
     <button class="tab-btn" onclick="switchTab('natural')">自然排烟计算（窗户明细）</button>
     <button class="tab-btn" onclick="switchTab('needsmoke')">应否设置排烟判定（GB 55037-2022）</button>
-    <button class="tab-btn" onclick="switchTab('cooling')">根据冷量选选风管与水/冷媒管径</button>
+    <button class="tab-btn" onclick="switchTab('cooling')">根据冷量选风管与水/冷媒管径</button>
   </div>
 
   <!-- 选项卡 1：暖通负荷及水/冷媒管径计算 -->
   <div id="hvac" class="tab-content active">
+    <div class="scope-note" id="hvacScope">
+      <strong>⚠️ 规范定位与适用边界（暖通空调负荷 / 管径估算，非防排烟计算）</strong>
+      <ul>
+        <li><b>阶段限定（GB 50736-2012 7.2.1 强条、GB 55015-2021 3.2.1 全文强制）：</b>本页按「建筑面积 × 冷负荷指标」估算冷量，<b>仅可用于方案设计或初步设计阶段的必要估算</b>；施工图设计必须对每个房间进行热负荷与逐项逐时冷负荷计算，按 7.2.10 取逐时综合最大值，并按 7.2.11(1、3) 计入新风冷负荷、再热负荷及附加冷负荷。本页结果不得直接作为施工图设计、设备选型或审查的唯一依据。</li>
+        <li>冷负荷指标预设值（150 / 200 / 250 / 300 W/m²）、匹数换算（1 HP ≈ 2.5 kW）、冷媒铜管分档、水管按公称直径近似内径，均为工程经验值，国家标准无对应表格；「匹」非法定计量单位。冷冻水 / 冷却水管径为按经济流速试算的初选值，未按比摩阻、沿程阻力及最不利环路校核。全空气风量按 9K 送风温差估算，仅适用于送风口高度 ≤5m 的舒适性空调（GB 50736-2012 表 7.4.10-1：≤5m 为 5~10℃、>5m 为 10~15℃），高大空间须另按高度取值并校核换气次数（不宜小于 5 次/h）。</li>
+        <li><b>本页未纳入、正式设计须另行校核：</b>最小新风量（GB 50736-2012 3.0.6(1) 强条，办公室 30 m³/(h·人)）；节能强条（GB 55015-2021 3.2.8 冷水机组装机容量按计算冷负荷直接选定、不得另作附加且比值 ≤1.1，3.2.9 / 3.2.11 COP 与 IPLV，3.2.12 多联机能效）；风系统单位风量耗功率 Ws（GB 50189-2015 4.3.22，风量 >10000 m³/h 时适用）；冷凝水管道（GB 50736-2012 8.5.23 六款：水封、坡度、扫除口、防结露、空气隔断、按流量与坡度定管径）；多联机安全（GB 50736-2012 8.3.4(1)、8.3.5(4) 强条：最大配管长度 / 高差 / 制冷剂充注量与泄漏浓度）；通风空调系统防火（GB 55037-2022 6.3.5、GB 50016-2014(2018) 9.3.11 的 70℃ 防火阀）；消声隔振、绝热防腐与施工验收（GB 50243-2016）。</li>
+        <li>冷却水流量按冷冻水流量 ×1.25（冷凝散热）估算，<b>与「热回收」无关</b>。冷凝水管径按冷量分档、坡度提示 0.010 / 0.008 / 0.005 各有出处：泄水支管 ≥0.010（GB 50736-2012 8.5.23-2、GB 50738-2011 11.3.5 支管 1%）、干管 ≥0.008（GB 50738-2011 11.3.5 干管 0.8%）与 ≥0.005（GB 50736-2012 8.5.23-2 干管）；但规范按<b>管段类型</b>而非冷量分档，且不替代 8.5.23 六款（水封 / 扫除口 / 防结露 / 空气隔断 / 按流量与坡度定管径）的逐款校核。</li>
+      </ul>
+    </div>
     <div class="form-grid">
       <div class="form-group">
         <label>建筑/房间面积 (m²):</label>
@@ -408,10 +424,10 @@
 
       <h2>二、水系统管径建议 (水系统机组)</h2>
       <div class="result-item">冷冻水流量 (温差 5℃): <span id="chilledWaterFlow">0</span> m³/h</div>
-      <div class="result-item">冷冻水管径建议: <span class="highlight-blue" id="chilledWaterPipe">--</span> (控制流速 &le; 1.5 m/s)</div>
+      <div class="result-item">冷冻水管径建议: <span class="highlight-blue" id="chilledWaterPipe">--</span> (按 1.2 m/s 经济流速试算，非规范限值)</div>
       
-      <div class="result-item" style="margin-top:8px;">冷却水流量 (温差 5℃，含热回收): <span id="coolingWaterFlow">0</span> m³/h</div>
-      <div class="result-item">冷却水管径建议: <span class="highlight-blue" id="coolingWaterPipe">--</span> (控制流速 &le; 2.0 m/s)</div>
+      <div class="result-item" style="margin-top:8px;">冷却水流量 (温差 5℃，按冷凝热 1.25 倍估算): <span id="coolingWaterFlow">0</span> m³/h</div>
+      <div class="result-item">冷却水管径建议: <span class="highlight-blue" id="coolingWaterPipe">--</span> (按 1.5 m/s 经济流速试算，非规范限值)</div>
 
       <div class="result-item" style="margin-top:8px;">冷凝水管径建议: <span class="highlight" id="condensatePipe">--</span> (按冷量及无压坡度排水推荐)</div>
 
@@ -423,7 +439,7 @@
     </div>
   </div>
 
-  <!-- 选项卡 2：防排烟管道与风口尺寸全面选型 (保持不变) -->
+  <!-- 选项卡 2：机械排烟风管与风口尺寸校核与选型 -->
   <div id="smoke" class="tab-content">
     
     <div class="section-title">0. 计算工况与规范口径（GB 51251-2017 4.6 / GB 55036-2022 11.1）</div>
@@ -617,7 +633,7 @@
 
   </div>
 
-  <!-- 选项卡 2b：自然排烟计算（独立页签，窗户明细 + 双口径校核） -->
+  <!-- 选项卡 3：自然排烟计算（独立页签，窗户明细 + 双口径校核） -->
   <div id="natural" class="tab-content">
     <div class="section-title">自然排烟计算（GB 51251-2017）</div>
     <div class="nat-hint">按 <strong>GB 55036-2022 11.3.1</strong>（现行全文强制），同一防烟分区应采用同一种排烟方式，不得与机械排烟混用；GB 51251-2017 4.1.1 要求优先采用自然排烟（原 4.1.2 强条已由通规承接）。两种口径可切换，结果需按规范全文、表 4.6.3 / 表 4.6.7 复核，并以国家标准出版文本为准。</div>
@@ -876,8 +892,17 @@
     </div>
   </div>
 
-  <!-- 选项卡 3：根据冷量直接推荐风管及管径 -->
+  <!-- 选项卡 5：根据冷量直接推荐风管及管径 -->
   <div id="cooling" class="tab-content">
+    <div class="scope-note" id="coolingScope">
+      <strong>⚠️ 规范定位与适用边界（按已知冷量反算风管 / 管径，非防排烟计算）</strong>
+      <ul>
+        <li><b>阶段限定（GB 50736-2012 7.2.1 强条、GB 55015-2021 3.2.1 全文强制）：</b>本页由「已知系统冷量」反算风量、风管与各类管径，属方案 / 初步设计阶段的估算与初选；施工图阶段冷量本身须按逐项逐时冷负荷计算确定（7.2.10、7.2.11(1、3)），本页结果不得直接作为设备选型、风管定型或审查的唯一依据。</li>
+        <li>全空气风量按 9K 送风温差（空气密度 1.2 kg/m³、比热 1.005 kJ/(kg·K)）估算，该温差仅适用于送风口高度 ≤5m 的舒适性空调（GB 50736-2012 表 7.4.10-1：≤5m 为 5~10℃、>5m 为 10~15℃），高大空间须另按高度取值并校核换气次数；<b>未校核最小新风量</b>（GB 50736-2012 3.0.6(1) 强条）与气流组织。风管尺寸按用户设定风速取矩形标准规格试算，<b>未校核单位风量耗功率 Ws</b>（GB 50189-2015 4.3.22，风量 >10000 m³/h 时适用）、风管漏风量、长宽比、消声隔振与机外余压（GB 50243-2016）。</li>
+        <li><b>本页未纳入、正式设计须另行校核：</b>通风空调风管穿越防火分区 / 机房 / 变形缝应设 70℃ 防火阀，穿越部位应做耐火封堵与风管耐火保护（GB 55037-2022 6.3.5、GB 50016-2014(2018) 9.3.11 / 6.3.5）；与排烟系统合用时按 280℃ 排烟防火阀及联动要求（GB 55036-2022 11.3.5）；冷凝水管道 GB 50736-2012 8.5.23 六款；多联机 GB 50736-2012 8.3.4(1)、8.3.5(4) 强条（配管长度 / 高差 / 制冷剂充注量与泄漏浓度）；冷源能效 COP / IPLV / 多联机能效（GB 55015-2021 3.2.9 / 3.2.11 / 3.2.12）。</li>
+        <li>冷媒铜管分档为厂商经验值（管径实由配管长度、落差与分歧管后容量决定）；水管按公称直径近似内径、按经济流速试算，未按比摩阻校核；冷却水流量按冷冻水 ×1.25（冷凝散热）估算，与「热回收」无关。正式设计以设备厂家样本与国家标准出版文本为准。</li>
+      </ul>
+    </div>
     <div class="form-grid">
       <div class="form-group">
         <label>已知系统冷量 Q (kW):</label>
@@ -904,10 +929,10 @@
 
       <h2>三、水系统管径建议 (水系统机组)</h2>
       <div class="result-item">冷冻水流量 (ΔT=5℃): <span id="cChilledFlow">0</span> m³/h</div>
-      <div class="result-item">冷冻水管径建议: <span class="highlight-blue" id="cChilledPipe">--</span> (控制流速 &le; 1.5 m/s)</div>
+      <div class="result-item">冷冻水管径建议: <span class="highlight-blue" id="cChilledPipe">--</span> (按 1.2 m/s 经济流速试算，非规范限值)</div>
       
-      <div class="result-item" style="margin-top:8px;">冷却水流量 (ΔT=5℃，含热回收): <span id="cCoolingFlow">0</span> m³/h</div>
-      <div class="result-item">冷却水管径建议: <span class="highlight-blue" id="cCoolingPipe">--</span> (控制流速 &le; 2.0 m/s)</div>
+      <div class="result-item" style="margin-top:8px;">冷却水流量 (ΔT=5℃，按冷凝热 1.25 倍估算): <span id="cCoolingFlow">0</span> m³/h</div>
+      <div class="result-item">冷却水管径建议: <span class="highlight-blue" id="cCoolingPipe">--</span> (按 1.5 m/s 经济流速试算，非规范限值)</div>
 
       <div class="result-item" style="margin-top:8px;">冷凝水管径建议: <span class="highlight" id="cCondensatePipe">--</span> (按无压坡度排水推荐)</div>
 
@@ -921,7 +946,7 @@
 </div>
 
 <script>
-  // 通用页签切换：按 onclick 参数匹配按钮，不再依赖硬编码索引（页签已增至 4 个）
+  // 通用页签切换：按 onclick 参数匹配按钮，不再依赖硬编码索引（页签已增至 5 个）
   function switchTab(tabId) {
     const btns = document.querySelectorAll('.tab-btn');
     document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
@@ -1093,7 +1118,7 @@
     return `截面积需 ≥ ${reqArea.toFixed(2)} m² (建议加大尺寸或分多路输送)`;
   }
 
-  // --- 第三页：直接根据冷量计算各系统管径逻辑 ---
+  // --- 第五页：直接根据冷量计算各系统管径逻辑 ---
   function calcByCooling() {
     const totalKw = parseFloat(document.getElementById('inputCoolingKw').value) || 0;
     const targetAirV = parseFloat(document.getElementById('airVelocity').value) || 6.0;
@@ -1138,7 +1163,7 @@
     document.getElementById('coolingResult').style.display = 'block';
   }
 
-  // --- 第二页：防排烟系统计算逻辑 (保持不变) ---
+  // --- 第二页：机械排烟风管与风口选型逻辑 ---
   function toggleSmokeCond() {
     const cond = document.getElementById('smokeWorkCond').value;
     const vm = document.getElementById('smokeVmaxMode').value;
