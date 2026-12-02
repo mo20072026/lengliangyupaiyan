@@ -336,6 +336,17 @@
     .nat-concl .crow.bad  { background: #fff1f0; }
     .nat-concl .crow.need { background: #fff7e6; }
     .nat-concl strong { color: #1d39c4; }
+
+    .ns-checks { display: flex; flex-wrap: wrap; gap: 10px 20px; margin: 6px 0 4px;
+      font-size: 13px; color: var(--text-main); }
+    .ns-checks label { display: flex; align-items: center; gap: 6px; font-weight: 500; }
+    .ns-checks input { width: auto; }
+    .ns-hit { display: flex; gap: 12px; flex-wrap: wrap; padding: 6px 9px; margin-bottom: 6px;
+      border-radius: 6px; font-size: 13px; line-height: 1.7; border: 1px solid #e5e6eb; }
+    .ns-hit.yes { background: #fff1f0; border-color: #ffa39e; }
+    .ns-hit.no  { background: #f6ffed; border-color: #b7eb8f; }
+    .ns-hit .cd { font-weight: 700; color: #1d39c4; min-width: 92px; }
+    .ns-boundary { font-size: 12px; line-height: 1.9; color: #8c6b00; }
   </style>
 </head>
 <body>
@@ -347,6 +358,7 @@
     <button class="tab-btn active" onclick="switchTab('hvac')">空调冷量/风量负荷及管径计算</button>
     <button class="tab-btn" onclick="switchTab('smoke')">排烟风管与风口尺寸校核与选型</button>
     <button class="tab-btn" onclick="switchTab('natural')">自然排烟计算（窗户明细）</button>
+    <button class="tab-btn" onclick="switchTab('needsmoke')">应否设置排烟判定（GB 55037-2022）</button>
     <button class="tab-btn" onclick="switchTab('cooling')">根据冷量选选风管与水/冷媒管径</button>
   </div>
 
@@ -402,6 +414,83 @@
   <!-- 选项卡 2：防排烟管道与风口尺寸全面选型 (保持不变) -->
   <div id="smoke" class="tab-content">
     
+    <div class="section-title">0. 计算工况与规范口径（GB 51251-2017 4.6 / GB 55036-2022 11.1）</div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>计算工况:</label>
+        <select id="smokeWorkCond" onchange="toggleSmokeCond()">
+          <option value="room" selected>房间 / 防烟分区（H ≤ 6m，4.6.3-1）</option>
+          <option value="corridor_only">仅走道 / 回廊（4.6.3 注 3，≥13000）</option>
+          <option value="room_corridor">房间 + 走道（4.6.3 注 4，走道按 60A 且 ≥13000）</option>
+          <option value="high6">净高 &gt; 6m（4.6.3-2 / 表 4.6.3）</option>
+          <option value="atrium">中庭（4.6.5）</option>
+        </select>
+      </div>
+      <div class="form-group" id="smHigh6Group" style="display:none;">
+        <label>&gt;6m 场所类别（表 4.6.3）:</label>
+        <select id="smokePlaceClass">
+          <option value="office" selected>办公室 / 学校</option>
+          <option value="shop">商店 / 展览厅</option>
+          <option value="factory">厂房 / 其他公共建筑</option>
+          <option value="store">仓库</option>
+        </select>
+      </div>
+      <div class="form-group" id="smAtrium1" style="display:none;">
+        <label>中庭周围场所（4.6.5）:</label>
+        <select id="smokeAtriumMode">
+          <option value="yes" selected>周围场所设有排烟系统</option>
+          <option value="no">仅回廊设排烟系统</option>
+        </select>
+      </div>
+      <div class="form-group" id="smAtrium2" style="display:none;">
+        <label>周围最大防烟分区排烟量 (m³/h):</label>
+        <input type="number" id="smokeAtriumVmax" value="24000" min="1" step="1000">
+      </div>
+      <div class="form-group" id="smCorridorLGroup" style="display:none;">
+        <label>走道长度 L (m，注 3 两端窗间距用):</label>
+        <input type="number" id="smokeCorridorL" value="25" min="1" step="1">
+      </div>
+      <div class="form-group">
+        <label>防烟分区长边长度 (m，表 4.2.4 校核):</label>
+        <input type="number" id="smokeLongSide" value="30" min="1" step="1">
+      </div>
+      <div class="form-group">
+        <label>走道宽度 (m，表 4.2.4 注 1):</label>
+        <input type="number" id="smokeWalkWidth" value="2.0" min="0.1" step="0.1">
+      </div>
+      <div class="form-group">
+        <label>排烟风管材质（4.4.7）:</label>
+        <select id="smokeDuctMat">
+          <option value="metal" selected>金属风管（限值 ≤ 20 m/s）</option>
+          <option value="nonmetal">非金属风管（限值 ≤ 15 m/s）</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>单口最大允许排烟量口径:</label>
+        <select id="smokeVmaxMode" onchange="toggleSmokeCond()">
+          <option value="simple" selected>工程近似（有喷淋 12000 / 无喷淋 25000）</option>
+          <option value="formula">按 4.6.14 公式计算</option>
+        </select>
+      </div>
+      <div class="form-group" id="smGammaGroup" style="display:none;">
+        <label>排烟位置系数 γ（1.0 / 0.5）:</label>
+        <input type="number" id="smokeGamma" value="1.0" min="0.5" max="1" step="0.5">
+      </div>
+      <div class="form-group" id="smDbGroup" style="display:none;">
+        <label>db：排烟口下沿至储烟仓下沿 (m):</label>
+        <input type="number" id="smokeDb" value="0.5" min="0.01" step="0.05">
+      </div>
+      <div class="form-group" id="smDTGroup" style="display:none;">
+        <label>烟层温升 ΔT (K，按 4.6.12):</label>
+        <input type="number" id="smokeDT" value="200" min="1" step="10">
+      </div>
+      <div class="form-group">
+        <label>系统负担防烟分区数（4.6.4）:</label>
+        <input type="number" id="smokeSysZones" value="1" min="1" step="1">
+      </div>
+    </div>
+    <div class="nat-hint">选「仅走道 / 房间+走道」时，上方「防烟分区面积」请填<strong>走道面积</strong>；选「净高 &gt;6m / 中庭」时按所选工况取表值，不再用 60A。表 4.6.3 为<strong>计算值</strong>，设计 / 选型风量 = 1.2 × 计算值（GB 55036-2022 11.1.4、GB 51251-2017 4.6.1 条文说明），风口、风管、风机均按设计风量计算。</div>
+
     <div class="section-title">1. 防烟分区及基本参数</div>
     <div class="form-grid">
       <div class="form-group">
@@ -467,8 +556,12 @@
 
     <div class="result-card" id="smokeResult" style="display:none;">
       <h2>二、排烟系统风管与风口校核结果</h2>
-      <div class="result-item">防烟分区最小总排烟量: <span class="highlight" id="totalSmokeVol">0</span> m³/h</div>
+      <div class="result-item">计算所需排烟量 V_calc（表 4.6.3 为计算值）: <span class="highlight" id="totalSmokeVol">0</span> m³/h</div>
+      <div class="result-item">设计 / 选型风量 V_design = 1.2 × V_calc（GB 55036-2022 11.1.4）: <span class="highlight" id="smokeDesignVol">0</span> m³/h</div>
+      <div class="result-item" style="font-size:12px;">计算依据: <span id="smokeBasis">--</span></div>
+      <div class="result-item" style="font-size:12px;">风机选型: <span id="smokeFanNote">--</span></div>
       <div class="result-item">单口防“吸穿”最大允许排烟量 (Q_max): <span class="highlight-blue" id="qMaxLimit">0</span> m³/h</div>
+      <div class="result-item" style="font-size:12px;color:#595959;">Q_max 口径: <span id="smokeQmaxNote">--</span></div>
       <div class="result-item">设计所需排烟风口最少数量: <span class="highlight" id="minPortCount">0</span> 个</div>
       
       <hr style="margin:12px 0; border:0; border-top:1px dashed #d9d9d9;">
@@ -487,14 +580,25 @@
         <span id="ductSizeDisplay">--</span>
         <span id="ductVelocityBadge" class="status-badge">--</span>
       </div>
-      <div class="result-item">排烟管道实际截面风速: <span class="highlight" id="ductVelocity">0</span> m/s (规范要求: 金属风管 &le; 20 m/s，非金属 &le; 15 m/s)</div>
+      <div class="result-item">排烟管道实际截面风速: <span class="highlight" id="ductVelocity">0</span> m/s（当前材质限值 &le; <span id="smokeDuctLimit">20</span> m/s，4.4.7）</div>
+
+      <hr style="margin:12px 0; border:0; border-top:1px dashed #d9d9d9;">
+      <div class="section-title">补充校核（4.5 补风 / 4.2.4 防烟分区 / 4.6.4 多分区）</div>
+      <div class="result-item">防烟分区限值校核: <span id="smokeZoneVerdict" class="status-badge">--</span></div>
+      <ul id="smokeExtra" style="font-size:12px;line-height:1.9;color:#595959;margin-left:18px;"></ul>
 
       <div class="notice-box">
-        <strong>⚠️ 距墙门及布局规范复核提示：</strong>
+        <strong>⚠️ 机械排烟设置与规范复核提示（GB 51251-2017 / GB 55036-2022）：</strong>
         <ul>
-          <li><strong>距安全出口距离：</strong> 排烟口边缘与疏散门洞边缘的水平距离<span style="color:#d9363e;font-weight:bold;">不得小于 1.5m</span>。</li>
-          <li><strong>防烟分区服务半径：</strong> 排烟口最远点距防烟分区边缘任意一点水平距离<span style="color:#d9363e;font-weight:bold;">不应大于 30m</span>。</li>
-          <li><strong>墙面安装高度：</strong> 若采用墙面排烟口，其上边缘距室内地坪高度<span style="color:#d9363e;font-weight:bold;">不应小于 2.0m</span>。</li>
+          <li><strong>距安全出口（4.4.12-5）：</strong> 排烟口与附近安全出口相邻边缘沿走道方向的水平距离<span style="color:#d9363e;font-weight:bold;">不应小于 1.5m</span>。</li>
+          <li><strong>服务半径（4.4.12）：</strong> 防烟分区内任一点与最近排烟口的水平距离<span style="color:#d9363e;font-weight:bold;">不应大于 30m</span>。</li>
+          <li><strong>排烟口位置（4.4.12-2，已更正）：</strong> 宜设在顶棚或靠近顶棚的墙面、应设在储烟仓内；走道 / 净高 ≤3m 区域可设于净空高度 1/2 以上；侧墙设置时最近边缘距吊顶 ≤0.5m。<em>原「墙面上边缘距室内地坪 ≥2.0m」查无规范依据，已删除</em>——2.0m 实为 4.3.3-5「防火墙两侧自然排烟窗最近边缘水平距离 ≥2.0m」，属误植。</li>
+          <li><strong>风口风速（4.4.12-6、-7）：</strong> 单个排烟口排烟量不应大于按 4.6.14 / 附录 B 计算的最大允许排烟量；排烟口风速不宜大于 10 m/s。</li>
+          <li><strong>补风（4.5）：</strong> 除地上建筑的走道或建筑面积 &lt;500m² 的房间外应设补风系统（4.5.1）；补风量 ≥ 排烟量 50%（4.5.2）；同一防烟分区时补风口设在储烟仓下沿以下、与排烟口水平距离 ≥5m（4.5.4）；机械补风口 ≤10 m/s、人员密集 ≤5、自然补风口 ≤3（4.5.6）。</li>
+          <li><strong>排烟方式（GB 55036-2022 11.3.1，现行强条）：</strong> 同一防烟分区应采用同一种排烟方式，不得自然与机械混用；GB 51251-2017 4.1.1 要求优先采用自然排烟。</li>
+          <li><strong>风机选型（GB 55036-2022 11.1.4）：</strong> 排烟风机公称风量 ≥ 计算所需风量的 1.2 倍（原 4.6.1 强条已由通规承接）。</li>
+          <li><strong>防烟分区（4.2.4 / 11.3.2）：</strong> 不应跨越防火分区；H≤3m ≤500㎡/长边 ≤24m，3&lt;H≤6m ≤1000㎡/≤36m，H&gt;6m ≤2000㎡/≤60m；走道宽 ≤2.5m 长边 ≤60m；工业建筑自然排烟长边 ≤8H。</li>
+          <li><strong>适用边界：</strong> 汽车库（GB 50067）、人防、隧道、地铁等专项规范，地方标准，第 5~8 章系统控制 / 施工验收，固定窗（4.4.14~4.4.16）与排烟防火阀（4.4.10）等构造要求未纳入；表 4.6.3 / 4.6.7 数值来自公开网络转录，正式设计以国家标准出版文本为准。</li>
         </ul>
       </div>
     </div>
@@ -504,7 +608,7 @@
   <!-- 选项卡 2b：自然排烟计算（独立页签，窗户明细 + 双口径校核） -->
   <div id="natural" class="tab-content">
     <div class="section-title">自然排烟计算（GB 51251-2017）</div>
-    <div class="nat-hint">与「排烟风管与风口尺寸校核与选型」页签的机械排烟相互独立；同一防烟分区应采用同一种排烟方式（4.1.2）。两种口径可切换，结果均需按规范全文复核。</div>
+    <div class="nat-hint">按 <strong>GB 55036-2022 11.3.1</strong>（现行全文强制），同一防烟分区应采用同一种排烟方式，不得与机械排烟混用；GB 51251-2017 4.1.1 要求优先采用自然排烟（原 4.1.2 强条已由通规承接）。两种口径可切换，结果需按规范全文、表 4.6.3 / 表 4.6.7 复核，并以国家标准出版文本为准。</div>
 
     <div class="section-title">1. 现有窗户明细（数量 / 尺寸 / 窗底距地高度）</div>
     <div class="nat-hint">逐行录入已有或拟设的自然排烟窗，同一规格可用「数量」合并。<strong>距地高度指窗底距室内地面标高</strong>，用于按 4.3.3 判定是否位于储烟仓以内。修改后点「一键计算」生效；输入过程只更新汇总、不重绘表格。</div>
@@ -547,13 +651,24 @@
           <label>场所类型（所需面积比例）:</label>
           <select id="natPlaceType" onchange="toggleNatRatio()">
             <option value="room" selected>房间 / 走道 / 回廊（2%，4.6.3-1、-4）</option>
-            <option value="atrium">中庭 / 高大空间 ≤12m（5%，工程惯例）</option>
+            <option value="atrium">中庭（按 4.6.5 专用规定，非面积比例）</option>
             <option value="custom">自定义比例</option>
           </select>
         </div>
         <div class="form-group" id="natCustomRatioGroup" style="display:none;">
           <label>自定义所需面积比例 (%):</label>
           <input type="number" id="natCustomRatio" value="2" step="0.1" min="0.1">
+        </div>
+        <div class="form-group" id="natAtrium1" style="display:none;">
+          <label>中庭周围场所（4.6.5）:</label>
+          <select id="natAtriumMode">
+            <option value="yes" selected>周围场所设有排烟系统（风速 ≤ 0.5 m/s）</option>
+            <option value="no">仅回廊设排烟系统（风速 ≤ 0.4 m/s）</option>
+          </select>
+        </div>
+        <div class="form-group" id="natAtrium2" style="display:none;">
+          <label>周围最大防烟分区排烟量 (m³/h):</label>
+          <input type="number" id="natAtriumVmax" value="24000" min="1" step="1000">
         </div>
         <div class="nat-hint" style="grid-column:1/-1;">窗户尺寸、数量与开启参数一律在上方「1. 现有窗户明细」逐行录入，本节不再重复设置任何窗户输入；所需有效面积与增窗需求均由上方明细自动汇总，见下方结果区「结论与需求」。</div>
         <div class="form-group">
@@ -575,12 +690,16 @@
           <input type="number" id="natPlumeArea" value="400" min="1">
         </div>
         <div class="form-group">
-          <label>场所 / 喷淋（决定表 4.6.3 侧窗风速）:</label>
+          <label>场所 / 喷淋（表 4.6.3 侧窗风速 + 表 4.6.7 Q 下限）:</label>
           <select id="natPlumeCase" onchange="syncNatCase()">
-            <option value="office_no">办公室 / 学校 · 无喷淋（v=0.94）</option>
-            <option value="office_yes" selected>办公室 / 学校 · 有喷淋（v=0.64）</option>
-            <option value="shop_no">商店 / 展览厅 · 无喷淋（v=1.06）</option>
-            <option value="shop_yes">商店 / 展览厅 · 有喷淋（v=0.78）</option>
+            <option value="office_no">办公室 / 学校 · 无喷淋（v=0.94，Q≥6.0MW）</option>
+            <option value="office_yes" selected>办公室 / 学校 · 有喷淋（v=0.64，Q≥1.5MW）</option>
+            <option value="shop_no">商店 / 展览厅 · 无喷淋（v=1.06，Q≥10.0MW）</option>
+            <option value="shop_yes">商店 / 展览厅 · 有喷淋（v=0.78，Q≥3.0MW）</option>
+            <option value="factory_no">厂房 / 其他公建 · 无喷淋（v=1.01，Q≥8.0MW）</option>
+            <option value="factory_yes">厂房 / 其他公建 · 有喷淋（v=0.74，Q≥2.5MW）</option>
+            <option value="store_no">仓库 · 无喷淋（v=1.26，Q≥20.0MW）</option>
+            <option value="store_yes">仓库 · 有喷淋（v=0.84，Q≥4.0MW）</option>
             <option value="custom">自定义风速</option>
           </select>
         </div>
@@ -625,7 +744,7 @@
         <div class="result-item">尚缺有效面积: <span class="highlight-blue" id="natAreaGap">0</span> m²；扣除抬高窗底可救回面积后，按明细平均单樘全窗有效面积需再增设: <span id="natAddWindows">0</span> 樘（新窗窗底须 ≥ z_min）</div>
         <div class="result-item">储烟仓最小厚度 d_min（≥20%H 且 ≥0.5m，4.6.2）: <span id="natStorage">0</span> m</div>
         <div class="result-item">最小清晰高度 Hq（4.6.9）: <span id="natClearH">0</span> m</div>
-        <div class="result-item">机械排烟对照量 V_min = max(60A, 15000)（4.6.3-1）: <span id="natMechV">0</span> m³/h</div>
+        <div class="result-item">机械排烟对照量 V（房间按 4.6.3-1，中庭按 4.6.5）: <span id="natMechV">0</span> m³/h</div>
         <div class="result-item">水平距离 L 校核: <span id="natDistVerdict">--</span></div>
       </div>
 
@@ -637,32 +756,107 @@
         <div class="result-item">轴对称型烟羽流质量流量 Mρ（4.6.11-1）: <span class="highlight" id="natMp">0</span> kg/s</div>
         <div class="result-item">烟层温升 ΔT = K·Qc/(Mρ·Cp)，K=0.5（4.6.12）: <span id="natDeltaT">0</span> K <span id="natDeltaTBadge" class="status-badge">--</span></div>
         <div class="result-item">烟层平均温度 T = T0 + ΔT（T0=293.15K）: <span id="natT">0</span> K</div>
-        <div class="result-item">计算排烟量 V = Mρ·T/(ρ0·T0)，ρ0=1.2（4.6.13）: <span class="highlight" id="natVol">0</span> m³/h</div>
+        <div class="result-item">羽流法计算排烟量 V = Mρ·T/(ρ0·T0)，ρ0=1.2（4.6.13）: <span class="highlight" id="natVol">0</span> m³/h</div>
+        <div class="result-item">表 4.6.7 Q 下限 / 采用值: <span class="highlight-blue" id="natQMin">0</span> kW / <span id="natQUsed">0</span> kW <span id="natQNote"></span></div>
+        <div class="result-item">表 4.6.3 排烟量下限（>6m 插值）: <span id="natTable463">--</span> m³/h</div>
+        <div class="result-item">规范采用排烟量 V_used = max(羽流法, 表 4.6.3)（4.6.3-2）: <span class="highlight" id="natVolUsed">0</span> m³/h</div>
         <div class="result-item">储烟仓最小厚度 d_min（4.6.2）: <span id="natStorage2">0</span> m；最小清晰高度 Hq: <span id="natClearH2">0</span> m</div>
         <div class="result-item">采用排烟口处风速 v_eff: <span id="natVeff">0</span> m/s <span id="natVeffNote"></span></div>
-        <div class="result-item">所需有效排烟面积 A_req = V/(3600·v_eff)（4.6.3 注 2）: <span class="highlight" id="natReqArea2">0</span> m²</div>
+        <div class="result-item">所需有效排烟面积 A_req = V_used/(3600·v_eff)（4.6.3 注 2）: <span class="highlight" id="natReqArea2">0</span> m²</div>
         <div class="result-item">A_req 占防烟分区面积比例: <span class="highlight-blue" id="natReqPct">0</span> %</div>
-        <div class="result-item"><strong>规范下限复核:</strong> <span id="natLowerNote"></span></div>
+        <div class="result-item"><strong>下限复核（4.6.3-2 / 表 4.6.3 / 表 4.6.7）:</strong> <span id="natLowerNote"></span></div>
         <div class="result-item"><strong>窗明细实得面积校核:</strong> <span id="natPlumeVerdict">--</span> <span id="natPlumeVerdictBadge" class="status-badge">--</span></div>
       </div>
 
       <div class="notice-box">
-        <strong>⚠️ 自然排烟规范复核提示（GB 51251-2017）：</strong>
+        <strong>⚠️ 自然排烟规范复核提示（GB 51251-2017 / GB 55036-2022）：</strong>
         <ul>
           <li><strong>水平距离（4.3.2）：</strong> 防烟分区内任一点至最近自然排烟窗（口）<span style="color:#d9363e;font-weight:bold;">不应大于 30m</span>；公共建筑净高 ≥6m 且具有自然对流条件时可至 37.5m，工业建筑尚不应大于空间净高的 2.8 倍。</li>
           <li><strong>储烟仓（4.6.2）：</strong> 自然排烟时厚度<span style="color:#d9363e;font-weight:bold;">不应小于空间净高的 20%，且不应小于 500mm</span>；其底部距地面高度应大于最小清晰高度。</li>
-          <li><strong>有效面积（4.3.5）：</strong> 开窗角 &gt;70° 按窗面积计；≤70° 的悬窗按水平投影、平开窗按竖向投影；推拉窗按开启最大窗口面积；百叶窗按有效开口面积。</li>
+          <li><strong>有效面积（4.3.5）：</strong> 开窗角 &gt;70° 按窗面积计；≤70° 的悬窗按水平投影、平开窗按竖向投影；推拉窗按开启最大窗口面积；百叶窗按有效开口面积；顶部 / 外墙平推窗分别按 1/2、1/4 周长与平推距离乘积且不大于窗面积。</li>
           <li><strong>设置高度（4.3.3-1）：</strong> 外墙上的自然排烟窗应在储烟仓以内；走道、室内净高 ≤3m 的区域可设于室内净高 1/2 以上。窗与储烟仓重叠高度按工程折算，仅重叠部分计入有效面积。</li>
+          <li><strong>开启方向（4.3.3-3）：</strong> 房间面积 ≤200m² 时，自然排烟窗（口）的开启方向可不限；防火墙两侧排烟窗最近边缘水平距离 ≥2.0m（4.3.3-5）。</li>
           <li><strong>开启装置（4.3.6）：</strong> 高位不便直接开启的窗应设距地 1.3m~1.5m 手动开启装置；净空 &gt;9m 中庭、面积 &gt;2000m² 的营业厅/展览厅/多功能厅尚应设集中手动与自动开启设施。</li>
           <li><strong>分散布置（4.3.3-4）：</strong> 自然排烟窗宜分散均匀布置，每组长度不宜大于 3.0m。</li>
           <li><strong>顶开窗（4.6.3 注 2）：</strong> 自然排烟窗（口）面积＝计算排烟量 ÷ 排烟口处风速；顶开窗风速可按侧窗口部风速的 1.4 倍计。</li>
-          <li><strong>中庭（4.6.5）：</strong> 中庭采用自然排烟时，排烟口处风速不应大于 0.5m/s 或 0.4m/s，本工具未内置中庭专用工况。</li>
-          <li><strong>补风：</strong> 采用自然通风补风时，补风口有效面积宜不小于排烟开口有效面积的 1/2。</li>
-          <li><strong>适用边界：</strong> 本工具按轴对称型烟羽流计算，阳台溢出型、窗口型（4.6.11）未覆盖；结果仅供方案阶段校核，施工图设计须按规范全文与表 4.6.3、表 4.6.7 复核。</li>
+          <li><strong>中庭（4.6.5，已内置工况）：</strong> 周围场所设排烟时中庭排烟量按周围最大防烟分区排烟量 2 倍且 ≥107000 m³/h、自然排烟窗风速 ≤0.5 m/s；仅回廊设排烟时 ≥40000 m³/h、风速 ≤0.4 m/s。模式 A 选「中庭」即按此反算 A_req。<em>原「中庭 5% 工程惯例」无规范依据已删除</em>——5% 实为 4.4.15-3 中庭固定窗（可破拆玻璃）总面积比例，不是自然排烟窗有效面积比例。</li>
+          <li><strong>中庭定义（GB 51251-2017 2.1.1）：</strong> 贯通三层或三层以上、对边最小净距离 ≥6m、贯通空间最小投影面积 &gt;100m² 的室内空间，且二层或二层以上周边设有与其连通的使用场所或回廊；周边用固定防火分隔的属「高大空间」。</li>
+          <li><strong>补风（4.5，现行）：</strong> 除地上建筑的走道或建筑面积 &lt;500m² 的房间外应设置补风系统（4.5.1）；<span style="color:#d9363e;font-weight:bold;">补风量不应小于排烟量的 50%</span>（4.5.2）；同一防烟分区时补风口应设在储烟仓下沿以下、与排烟口水平距离 ≥5m（4.5.4）；机械补风口 ≤10 m/s、人员密集 ≤5、自然补风口 ≤3 m/s（4.5.6）。<em>原提示「补风口有效面积 ≥ 排烟开口 1/2」查无条文出处、且与「风量 50%」不等价，已按 4.5 全条改写。</em></li>
+          <li><strong>排烟方式（GB 55036-2022 11.3.1，现行强条）：</strong> 同一防烟分区应采用同一种排烟方式；GB 51251-2017 4.1.1 优先采用自然排烟。</li>
+          <li><strong>Q 与排烟量下限（4.6.7 / 4.6.3-2）：</strong> Q 不应小于表 4.6.7 数值，净高 &gt;8m 时即使有喷淋也按无喷淋；&gt;6m 场所计算排烟量不应小于表 4.6.3 插值值（&gt;9m 按 9m）。模式 B 已按 max(羽流法, 表 4.6.3) 采用。</li>
+          <li><strong>适用边界：</strong> 本工具按轴对称型烟羽流计算，阳台溢出型 / 窗口型（4.6.11）、4.6.15 进气口截面积试算、固定窗（4.4.14~4.4.16）、系统控制（第 5 章）与施工验收（第 6~8 章）未覆盖；汽车库（GB 50067）、人防、隧道、地铁等专项规范及地方标准未纳入；表 4.6.3 / 4.6.7 数值来自公开网络转录，正式设计须以国家标准出版文本与属地审查要点为准。</li>
         </ul>
       </div>
 
       <div class="formula-box" id="natFormula"></div>
+    </div>
+  </div>
+
+  <!-- 选项卡 4：应否设置排烟设施判定（GB 55037-2022 8.2，全文强制） -->
+  <div id="needsmoke" class="tab-content">
+    <div class="section-title">应否设置排烟设施 · 判定（GB 55037-2022 第 8.2 节）</div>
+    <div class="nat-hint">本页只回答「这个场所/部位要不要设排烟」，不计算排烟量。现行强制性工程建设规范 <strong>GB 55037-2022《建筑防火通用规范》</strong>（2023-06-01 实施，全文强制）8.2.2 / 8.2.5 按「场所性质 + 面积 + 走道长度 + 楼层 + 有无可开启外窗」组合判定；现行标准与之不一致的以其为准。判定后请到「机械排烟」或「自然排烟」页签做计算。</div>
+
+    <div class="section-title">1. 场所与部位参数</div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>场所 / 部位类型:</label>
+        <select id="nsPlace">
+          <option value="pub_occupied" selected>公共建筑 · 房间（经常有人停留，8.2.2-7）</option>
+          <option value="pub_combustible">公共建筑 · 房间（可燃物较多，8.2.2-8）</option>
+          <option value="atrium">中庭（8.2.2-9，无面积阈值）</option>
+          <option value="corridor_civil">民用建筑 · 疏散走道（8.2.2-10）</option>
+          <option value="corridor_ind">厂房 / 仓库 · 疏散走道（8.2.2-10）</option>
+          <option value="entertainment">歌舞娱乐放映游艺场所（8.2.2-6）</option>
+          <option value="ind_c_ground">地上丙类生产场所 / 丙类厂房内房间（8.2.2-1）</option>
+          <option value="ind_c_under">地下 / 半地下丙类生产场所（8.2.2-2）</option>
+          <option value="ind_d_ground">地上丁类生产场所（8.2.2-3）</option>
+          <option value="ind_d_under">地下 / 半地下丁类生产场所（8.2.2-4）</option>
+          <option value="ind_c_store">地上丙类库房（8.2.2-5）</option>
+          <option value="nowin_room">无可开启外窗 · 房间（8.2.5-1）</option>
+          <option value="nowin_area">无可开启外窗 · 区域（8.2.5-2）</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>建筑面积 A (m²，房间 / 生产场所 / 库房):</label>
+        <input type="number" id="nsArea" value="120" min="0" step="1">
+      </div>
+      <div class="form-group">
+        <label>疏散走道长度 L (m，走道类判定用):</label>
+        <input type="number" id="nsCorridorL" value="25" min="0" step="1">
+      </div>
+      <div class="form-group">
+        <label>房间总建筑面积 (m²，歌舞娱乐 / 无窗区域用):</label>
+        <input type="number" id="nsTotalArea" value="150" min="0" step="1">
+      </div>
+    </div>
+    <div class="section-title">2. 附加条件（影响命中条款）</div>
+    <div class="ns-checks">
+      <label><input type="checkbox" id="nsUnderground"> 地下 / 半地下</label>
+      <label><input type="checkbox" id="nsFloor4"> 地上第四层及以上楼层</label>
+      <label><input type="checkbox" id="nsH32"> 建筑高度 &gt; 32m（厂房 / 仓库走道阈值 20m / 40m）</label>
+      <label><input type="checkbox" id="nsOccupied" checked> 经常有人停留或可燃物较多</label>
+    </div>
+    <div class="nat-hint">「经常有人停留或可燃物较多」是 8.2.2-1、8.2.2-7、8.2.5 等条款的前提；若实际不满足，相应条款不适用，请以建筑实际使用功能复核。8.2.5 两类场所本身即指「无可开启外窗」，已按无外窗判定。</div>
+
+    <button class="btn-submit" onclick="calcNeedSmoke()">一键判定应否设置排烟</button>
+
+    <div class="result-card" id="nsResult" style="display:none;">
+      <h2>判定结果 · GB 55037-2022 8.2（与 GB 55036-2022 11.3 配套）</h2>
+      <div class="nat-concl" id="nsVerdict"></div>
+      <div id="nsHits"></div>
+      <div class="notice-box">
+        <strong>⚠️ 适用边界（本工具未覆盖，需另行核实）：</strong>
+        <ul class="ns-boundary">
+          <li>汽车库 / 修车库（8.2.3、GB 50067）：除敞开式汽车库、地下一层中建筑面积 &lt;1000m² 的汽车库与修车库外均应设置；其排烟量与防烟分区按 GB 50067 专项规范，本工具不计算。</li>
+          <li>人防工程（GB 50098）、通行机动车的一 / 二 / 三类城市交通隧道（8.2.4）、地铁等专项规范未纳入。</li>
+          <li>GB 51251-2017 第 5 章「系统控制」、第 6~8 章施工 / 验收 / 维护，以及防烟系统（加压送风，GB 55036-2022 11.2）未做完整核实。</li>
+          <li>各地方标准与属地消防审查要点可能严于国标，未纳入；GB 51251-2017 是否存在局部修订条文未核实。</li>
+          <li>表 4.6.3 / 表 4.6.7 数值来自公开网络转录，正式设计与审查应以国家标准正式出版文本为准。</li>
+          <li>本判定只是「应否设置」的条文对照，不替代消防设计文件与审查结论。</li>
+        </ul>
+      </div>
+      <div class="formula-box" id="nsBasis"></div>
     </div>
   </div>
 
@@ -929,82 +1123,199 @@
   }
 
   // --- 第二页：防排烟系统计算逻辑 (保持不变) ---
+  function toggleSmokeCond() {
+    const cond = document.getElementById('smokeWorkCond').value;
+    const vm = document.getElementById('smokeVmaxMode').value;
+    const show = function (id, on) {
+      const e = document.getElementById(id);
+      if (e) e.style.display = on ? 'flex' : 'none';
+    };
+    show('smHigh6Group', cond === 'high6');
+    show('smAtrium1', cond === 'atrium');
+    show('smAtrium2', cond === 'atrium');
+    show('smCorridorLGroup', cond === 'corridor_only' || cond === 'room_corridor');
+    show('smGammaGroup', vm === 'formula');
+    show('smDbGroup', vm === 'formula');
+    show('smDTGroup', vm === 'formula');
+  }
+
+  // --- 第二页：机械排烟系统计算（v4 现行规范口径） ---
   function calcSmoke() {
-    const area = parseFloat(document.getElementById('smokeArea').value) || 0;
-    const height = parseFloat(document.getElementById('spaceHeight').value) || 3;
-    const hasSprinkler = document.getElementById('hasSprinkler').value === 'yes';
-    const ratio = (parseFloat(document.getElementById('openRatio').value) || 75) / 100;
+    const num = function (id, d) {
+      const e = document.getElementById(id);
+      const v = parseFloat(e && e.value);
+      return isFinite(v) ? v : d;
+    };
+    const sv = function (id, d) {
+      const e = document.getElementById(id);
+      return (e && e.value !== undefined && e.value !== '') ? e.value : d;
+    };
+    const area = num('smokeArea', 400);
+    const H = num('spaceHeight', 3.8);
+    const sprinkler = sv('hasSprinkler', 'yes') === 'yes';
+    const ratio = num('openRatio', 75) / 100;
+    const cond = sv('smokeWorkCond', 'room');
+    const cls = sv('smokePlaceClass', 'office');
+    const ductMat = sv('smokeDuctMat', 'metal');
+    const vmaxMode = sv('smokeVmaxMode', 'simple');
+    const longSide = num('smokeLongSide', 30);
+    const walkW = num('smokeWalkWidth', 2.0);
+    const sysZones = Math.max(1, Math.round(num('smokeSysZones', 1)));
+    const corridorL = num('smokeCorridorL', 25);
 
-    let totalSmokeVol = Math.max(area * 60, 15000);
-    let qMax = hasSprinkler ? 12000 : 25000; 
+    let Vcalc = 0, basis = '';
+    const extra = [];
 
-    let minPortCount = Math.ceil(totalSmokeVol / qMax);
-    if (minPortCount < 1) minPortCount = 1;
+    if (cond === 'room') {
+      Vcalc = Math.max(area * 60, 15000);
+      basis = '4.6.3-1（H≤6m 房间）：V_calc = max(60A, 15000) = max(60×' + area.toFixed(0) + ', 15000)';
+    } else if (cond === 'corridor_only') {
+      Vcalc = Math.max(13000, 60 * area);
+      basis = '4.6.3 注 3：仅走道 / 回廊设排烟，机械排烟量 ≥13000 m³/h；本工具取 max(13000, 60×走道面积) 偏安全';
+      extra.push('自然排烟替代路径（注 3）：走道两端（侧）各设 ≥2m² 自然排烟窗，且两侧窗间距 ≥ 走道长度的 2/3 = ' +
+        (corridorL * 2 / 3).toFixed(1) + 'm（本例 L=' + corridorL.toFixed(0) + 'm）');
+    } else if (cond === 'room_corridor') {
+      Vcalc = Math.max(60 * area, 13000);
+      basis = '4.6.3 注 4：房间与走道均设排烟时，走道排烟量按 60 m³/(h·m²) 计算且 ≥13000 m³/h（A 请填走道面积）';
+      extra.push('自然排烟替代路径（注 4）：走道设有效面积 ≥ 走道 / 回廊建筑面积 2% 的自然排烟窗');
+    } else if (cond === 'high6') {
+      const t = table463(H, cls, sprinkler);
+      Vcalc = t.v;
+      basis = '4.6.3-2 / 表 4.6.3：H=' + H.toFixed(1) + 'm（>9m 按 9m，中间线性插值）→ 取 ' + t.hUsed.toFixed(1) +
+        'm 档；' + (t.sprinklerUsed ? '有喷淋' : '无喷淋') + '、场所 ' + cls + ' → V_calc = ' + Math.round(Vcalc) + ' m³/h';
+      if (H > 8 && sprinkler) extra.push('4.6.3 注 / 4.6.7：净高 >8m 时即使有喷淋也按无喷淋取值（本例已按无喷淋）');
+      extra.push('表 4.6.3 侧窗口部风速 ' + t.vWind.toFixed(2) + ' m/s；若采用自然排烟，所需有效开窗面积 ≈ V_calc /(3600×v) = ' +
+        (Vcalc / (3600 * t.vWind)).toFixed(2) + ' m²（顶开窗 v×1.4）');
+    } else if (cond === 'atrium') {
+      const around = sv('smokeAtriumMode', 'yes') === 'yes';
+      const vzone = num('smokeAtriumVmax', 24000);
+      if (around) {
+        Vcalc = Math.max(2 * vzone, 107000);
+        basis = '4.6.5-1：周围场所设排烟时，V_calc = max(2×周围最大防烟分区排烟量, 107000) = max(2×' +
+          Math.round(vzone) + ', 107000)';
+        extra.push('中庭自然排烟（4.6.5-1）：按此排烟量、排烟窗处风速 ≤0.5 m/s → 有效开窗面积 ≥ ' +
+          (Vcalc / (3600 * 0.5)).toFixed(2) + ' m²');
+      } else {
+        Vcalc = 40000;
+        basis = '4.6.5-2：周围场所不设排烟、仅回廊设时，中庭排烟量 ≥40000 m³/h（回廊另按 4.6.3 第 3 款）';
+        extra.push('中庭自然排烟（4.6.5-2）：风速 ≤0.4 m/s → 有效开窗面积 ≥ ' +
+          (Vcalc / (3600 * 0.4)).toFixed(2) + ' m²');
+      }
+    } else {
+      Vcalc = Math.max(area * 60, 15000);
+      basis = '（未识别工况，回退 4.6.3-1）';
+    }
 
-    let singlePortVol = totalSmokeVol / minPortCount;
+    // 设计风量：GB 55036-2022 11.1.4 / GB 51251-2017 4.6.1 条文说明「表 4.6.3 为计算值，设计值还应 ×1.2」
+    const Vdesign = Vcalc * 1.2;
+    const Vsel = Vdesign;   // 下游（风口 / 风管 / 风机）按设计风量
 
-    const portMode = document.getElementById('portSizeMode').value;
-    let portW = 0, portH = 0, portEffArea = 0, portV = 0;
-    let portDisplayStr = "";
+    // 单口最大允许排烟量：工程近似 或 4.6.14 公式
+    let qMax, qMaxNote;
+    if (vmaxMode === 'formula') {
+      const gamma = num('smokeGamma', 1.0);
+      const db = Math.max(0.01, num('smokeDb', 0.5));
+      const dT = Math.max(1, num('smokeDT', 200));
+      qMax = 4.16 * gamma * Math.pow(db, 2.5) * Math.sqrt(dT / 293.15) * 3600;
+      qMaxNote = '4.6.14 公式 Vmax = 4.16·γ·db^(5/2)·√(ΔT/T0)（γ=' + gamma.toFixed(2) + '、db=' + db.toFixed(2) +
+        'm、ΔT=' + dT.toFixed(0) + 'K、T0=293.15K）；db 为排烟口下沿至储烟仓下沿距离，ΔT 应按 4.6.12 计算，此处为工程输入值';
+    } else {
+      qMax = sprinkler ? 12000 : 25000;
+      qMaxNote = '工程近似值（有喷淋 12000 / 无喷淋 25000 m³/h），非规范算法；规范应按 4.6.14 公式或附录 B 计算，可切换上方「单口上限口径」';
+    }
 
+    const minPortCount = Math.max(1, Math.ceil(Vsel / qMax));
+    const singlePortVol = Vsel / minPortCount;
+
+    // 风口（按设计风量）
+    const portMode = sv('portSizeMode', 'manual');
+    let portW = 0, portH = 0, portEffArea = 0, portV = 0, portDisplayStr = '';
     if (portMode === 'manual') {
-      portW = (parseFloat(document.getElementById('portWidth').value) || 1000) / 1000;
-      portH = (parseFloat(document.getElementById('portHeight').value) || 630) / 1000;
-      let grossArea = portW * portH;
+      portW = num('portWidth', 1000) / 1000;
+      portH = num('portHeight', 630) / 1000;
+      const grossArea = portW * portH;
       portEffArea = grossArea * ratio;
       portV = singlePortVol / (3600 * portEffArea);
-      portDisplayStr = `${(portW*1000)} × ${(portH*1000)} mm (外框 ${grossArea.toFixed(2)} m², 有效 ${portEffArea.toFixed(2)} m²)`;
+      portDisplayStr = (portW * 1000) + ' × ' + (portH * 1000) + ' mm (外框 ' + grossArea.toFixed(2) +
+        ' m², 有效 ' + portEffArea.toFixed(2) + ' m²)';
     } else {
-      let reqEffArea = singlePortVol / (3600 * 10);
-      let reqGrossArea = reqEffArea / ratio;
-      portDisplayStr = matchStandardSize(reqGrossArea);
+      const reqEffArea = singlePortVol / (3600 * 10);
+      portDisplayStr = matchStandardSize(reqEffArea / ratio);
       portV = 10.0;
     }
-
     const portBadge = document.getElementById('portVelocityBadge');
-    if (portV <= 10.0) {
-      portBadge.className = "status-badge status-pass";
-      portBadge.innerText = "风速合格 (≤10m/s)";
-    } else {
-      portBadge.className = "status-badge status-warn";
-      portBadge.innerText = "风速超标! (>10m/s)";
-    }
+    portBadge.className = portV <= 10 ? 'status-badge status-pass' : 'status-badge status-warn';
+    portBadge.innerText = portV <= 10 ? '风速合格 (≤10m/s)' : '风速超标! (>10m/s)';
 
-    const ductMode = document.getElementById('ductSizeMode').value;
-    let ductW = 0, ductH = 0, ductArea = 0, ductV = 0;
-    let ductDisplayStr = "";
-
+    // 风管（限值按材质，自动选型基准与判定限值统一）
+    const ductLimit = (ductMat === 'metal') ? 20 : 15;
+    const ductMode = sv('ductSizeMode', 'manual');
+    let ductW = 0, ductH = 0, ductArea = 0, ductV = 0, ductDisplayStr = '';
     if (ductMode === 'manual') {
-      ductW = (parseFloat(document.getElementById('ductWidth').value) || 1250) / 1000;
-      ductH = (parseFloat(document.getElementById('ductHeight').value) || 500) / 1000;
+      ductW = num('ductWidth', 1250) / 1000;
+      ductH = num('ductHeight', 500) / 1000;
       ductArea = ductW * ductH;
-      ductV = totalSmokeVol / (3600 * ductArea);
-      ductDisplayStr = `${(ductW*1000)} × ${(ductH*1000)} mm (截面积 ${ductArea.toFixed(2)} m²)`;
+      ductV = Vsel / (3600 * ductArea);
+      ductDisplayStr = (ductW * 1000) + ' × ' + (ductH * 1000) + ' mm (截面积 ' + ductArea.toFixed(2) + ' m²)';
     } else {
-      let reqDuctArea = totalSmokeVol / (3600 * 15);
+      const reqDuctArea = Vsel / (3600 * ductLimit);
       ductDisplayStr = matchStandardDuct(reqDuctArea);
-      ductV = 15.0;
+      ductV = ductLimit;
     }
-
     const ductBadge = document.getElementById('ductVelocityBadge');
-    if (ductV <= 20.0) {
-      ductBadge.className = "status-badge status-pass";
-      ductBadge.innerText = "风管风速合格 (≤20m/s)";
+    ductBadge.className = ductV <= ductLimit ? 'status-badge status-pass' : 'status-badge status-warn';
+    ductBadge.innerText = ductV <= ductLimit ? '风管风速合格 (≤' + ductLimit + 'm/s)' : '风管风速偏高! (>' + ductLimit + 'm/s)';
+
+    // 4.5 补风
+    const exempt = (cond === 'corridor_only') || (cond === 'room' && area < 500);
+    const makeupV = exempt ? 0 : Vsel * 0.5;
+    if (exempt) {
+      extra.push('补风（4.5.1）：地上建筑的走道，或建筑面积 <500m² 的房间可不设专用补风系统；若设补风，补风量 ≥ ' +
+        Math.round(Vsel * 0.5) + ' m³/h（4.5.2，按设计风量 50% 计）');
     } else {
-      ductBadge.className = "status-badge status-warn";
-      ductBadge.innerText = "风管风速偏高! (>20m/s)";
+      extra.push('补风（4.5.1 / 4.5.2）：应设置补风系统，补风量 ≥ 排烟量 50% → ≥ ' + Math.round(makeupV) +
+        ' m³/h（本工具按设计风量计，偏安全）');
+    }
+    extra.push('补风口设置（4.5.4 / 4.5.6）：同一防烟分区时补风口应设在储烟仓下沿以下、与排烟口水平距离 ≥5m；机械补风口 ≤10 m/s（人员密集 ≤5）、自然补风口 ≤3 m/s');
+
+    // 4.2.4 防烟分区限值
+    let zoneA, zoneL;
+    if (H <= 3) { zoneA = 500; zoneL = 24; }
+    else if (H <= 6) { zoneA = 1000; zoneL = 36; }
+    else { zoneA = 2000; zoneL = 60; }
+    let longLimit = zoneL, longNote = '';
+    if (walkW <= 2.5) { longLimit = 60; longNote = '走道宽 ≤2.5m，按 4.2.4 注 1 长边放宽至 60m'; }
+    if (H > 9) longNote += (longNote ? '；' : '') + '净高 >9m，按 4.2.4 注 2 防烟分区之间可不设挡烟设施';
+    const zoneOK = area <= zoneA && longSide <= longLimit;
+    extra.push('防烟分区（4.2.4 / 11.3.2）：A=' + area.toFixed(0) + '㎡（限值 ' + zoneA + '㎡）、长边=' + longSide.toFixed(0) +
+      'm（限值 ' + longLimit + 'm）→ ' + (zoneOK ? '满足表 4.2.4' : '超出表 4.2.4，应重新划分防烟分区') +
+      (longNote ? '；' + longNote : '') + '。表 4.2.4「净高 >6m 且具自然对流条件长边 ≤75m」仅见考试资料、国标表注未载，本工具不采信。');
+
+    // 4.6.4 多防烟分区系统风量
+    if (sysZones > 1) {
+      extra.push('多防烟分区（4.6.4）：本结果为单个防烟分区；系统负担 ' + sysZones + ' 个分区时，H≤6m 应按同一防火分区中任意两个相邻分区排烟量之和的最大值、H>6m 按最大一个分区的排烟量计算系统风量，不同净高场所分别计算后取最大值。');
     }
 
-    document.getElementById('totalSmokeVol').innerText = Math.round(totalSmokeVol);
-    document.getElementById('qMaxLimit').innerText = qMax;
-    document.getElementById('minPortCount').innerText = minPortCount;
-    
-    document.getElementById('portSizeDisplay').innerText = portDisplayStr;
-    document.getElementById('portVelocity').innerText = portV.toFixed(2);
-
-    document.getElementById('ductSizeDisplay').innerText = ductDisplayStr;
-    document.getElementById('ductVelocity').innerText = ductV.toFixed(2);
-
+    const set = function (id, txt) { const e = document.getElementById(id); if (e) e.innerText = txt; };
+    set('totalSmokeVol', Math.round(Vcalc));
+    set('smokeDesignVol', Math.round(Vdesign));
+    set('smokeBasis', basis);
+    set('smokeQmaxNote', qMaxNote);
+    set('qMaxLimit', Math.round(qMax));
+    set('minPortCount', minPortCount);
+    set('portSizeDisplay', portDisplayStr);
+    set('portVelocity', portV.toFixed(2));
+    set('ductSizeDisplay', ductDisplayStr);
+    set('ductVelocity', ductV.toFixed(2));
+    set('smokeDuctLimit', String(ductLimit));
+    set('smokeFanNote', '排烟风机公称风量应 ≥ ' + Math.round(Vdesign) + ' m³/h（GB 55036-2022 11.1.4；GB 51251-2017 4.6.1 条文说明：表 4.6.3 为计算值，设计值还应 ×1.2）');
+    const ex = document.getElementById('smokeExtra');
+    if (ex) ex.innerHTML = extra.map(function (s) { return '<li>' + s + '</li>'; }).join('');
+    const zv = document.getElementById('smokeZoneVerdict');
+    if (zv) {
+      zv.innerText = zoneOK ? '合格' : '不合格';
+      zv.className = zoneOK ? 'status-badge status-pass' : 'status-badge status-warn';
+    }
     document.getElementById('smokeResult').style.display = 'block';
   }
 
@@ -1262,17 +1573,38 @@
   }
 
   function toggleNatRatio() {
-    const isCustom = document.getElementById('natPlaceType').value === 'custom';
-    document.getElementById('natCustomRatioGroup').style.display = isCustom ? 'flex' : 'none';
+    const v = document.getElementById('natPlaceType').value;
+    document.getElementById('natCustomRatioGroup').style.display = (v === 'custom') ? 'flex' : 'none';
+    const a1 = document.getElementById('natAtrium1');
+    const a2 = document.getElementById('natAtrium2');
+    if (a1) a1.style.display = (v === 'atrium') ? 'flex' : 'none';
+    if (a2) a2.style.display = (v === 'atrium') ? 'flex' : 'none';
   }
 
-  // 表 4.6.3 侧窗口部风速（m/s）：办公室/学校、商店/展览厅，无/有喷淋
+  // 表 4.6.3 侧窗口部风速（m/s）：四类场所 × 无/有喷淋，共 8 值
   function syncNatCase() {
-    const vMap = { office_no: 0.94, office_yes: 0.64, shop_no: 1.06, shop_yes: 0.78 };
+    const vMap = { office_no: 0.94, office_yes: 0.64, shop_no: 1.06, shop_yes: 0.78,
+                   factory_no: 1.01, factory_yes: 0.74, store_no: 1.26, store_yes: 0.84 };
     const key = document.getElementById('natPlumeCase').value;
     if (vMap[key] !== undefined) {
       document.getElementById('natWindV').value = vMap[key];
     }
+  }
+  // 复用场所/喷淋下拉推断表 4.6.7 类别与表 4.6.3 类别，避免重复输入
+  function natQCaseFromPlume(k) {
+    if (k.indexOf('office_') === 0) return 'office';
+    if (k.indexOf('shop_') === 0) return 'shop';
+    if (k.indexOf('factory_') === 0) return 'factory';
+    if (k.indexOf('store_') === 0) return 'store';
+    return 'other';
+  }
+  function natSprinklerFromPlume(k) { return k.indexOf('_no') < 0; }
+  function natTableClsFromPlume(k) {
+    if (k.indexOf('office_') === 0) return 'office';
+    if (k.indexOf('shop_') === 0) return 'shop';
+    if (k.indexOf('factory_') === 0) return 'factory';
+    if (k.indexOf('store_') === 0) return 'store';
+    return 'office';
   }
 
   // 4.6.9 最小清晰高度
@@ -1294,7 +1626,7 @@
     const box = document.getElementById('natFormula');
     if (mode === 'area') {
       box.innerHTML = '<strong>模式 A 公式与依据：</strong><br>' +
-        'A_req = A × p（p=2% 房间/走道，GB 51251-2017 4.6.3-1、-4；中庭/高大空间 5% 为工程惯例）<br>' +
+        'A_req = A × p（p=2% 房间/走道，GB 51251-2017 4.6.3-1、-4）；中庭不适用面积比例法，按 4.6.5 由排烟量 V 与风速 0.5/0.4 m/s 反算 A_req = V/(3600·v)（原「中庭 5% 工程惯例」已删除，5% 实为 4.4.15-3 中庭固定窗比例）<br>' +
         'η 按 4.3.5 逐窗取值：开窗角 >70° 为 1；≤70° 悬窗/平开窗按投影 sinθ；推拉窗/百叶窗按有效开口系数（见上方明细每行）<br>' +
         'd_min = max(0.2H, 0.5m)（4.6.2）；Hq = H/2（H≤3m）或 1.6+0.1H（4.6.9）；V_min = max(60A, 15000) m³/h<br>' +
         'A_eff = Σ[W · h_in · n · η]（h_in 为窗与储烟仓重叠高度，4.3.3-1 / 4.3.5 / 4.6.2）；窗底 z &gt;1.5m 需按 4.3.6 设手动开启装置';
@@ -1303,7 +1635,8 @@
         'Qc = 0.7Q；Z1 = 0.166·Qc^(2/5)<br>' +
         'Mρ = 0.071·Qc^(1/3)·Z^(5/3) + 0.0018·Qc（Z > Z1）；Mρ = 0.032·Qc^(3/5)·Z（Z ≤ Z1）<br>' +
         'ΔT = K·Qc/(Mρ·Cp)，K=0.5（自然排烟）、Cp=1.01 kJ/(kg·K)；T = T0 + ΔT<br>' +
-        'V = Mρ·T/(ρ0·T0)，T0=293.15K、ρ0=1.2 kg/m³；A_req = V / v_eff；顶开窗 v_eff = 1.4 × v_侧窗';
+        'V = Mρ·T/(ρ0·T0)，T0=293.15K、ρ0=1.2 kg/m³；V_used = max(羽流法 V, 表 4.6.3 插值下限)（4.6.3-2）<br>' +
+        'Q 按表 4.6.7 下限取值（>8m 有喷淋按无喷淋）；A_req = V_used/(3600·v_eff)；顶开窗 v_eff = 1.4 × v_侧窗';
     }
   }
 
@@ -1325,8 +1658,21 @@
 
       const place = document.getElementById('natPlaceType').value;
       let p = 0.02, pNote = '按 2% 计（4.6.3-1、-4）';
-      if (place === 'atrium') { p = 0.05; pNote = '按 5% 计（中庭/高大空间工程惯例，非 GB 51251 强制条文）'; }
-      if (place === 'custom') { p = num('natCustomRatio', 2) / 100; pNote = '按自定义比例计'; }
+      let Vmin;
+      if (place === 'atrium') {
+        // 4.6.5：中庭不适用面积比例法，按排烟量与排烟窗风速反算所需有效面积
+        const around = (function () { const e = document.getElementById('natAtriumMode'); return !e || e.value !== 'no'; })();
+        const vzone = num('natAtriumVmax', 24000);
+        Vmin = around ? Math.max(2 * vzone, 107000) : 40000;
+        const vAtr = around ? 0.5 : 0.4;
+        p = (Vmin / (3600 * vAtr)) / A;
+        pNote = '中庭按 4.6.5：V=' + Math.round(Vmin) + ' m³/h、排烟窗风速 ≤' + vAtr +
+          ' m/s → A_req = V/(3600·v) = ' + (Vmin / (3600 * vAtr)).toFixed(2) +
+          ' m²（原「中庭 5% 工程惯例」无规范依据已删除；5% 实为 4.4.15-3 中庭固定窗比例）';
+      } else {
+        if (place === 'custom') { p = num('natCustomRatio', 2) / 100; pNote = '按自定义比例计'; }
+        Vmin = Math.max(60 * A, 15000);
+      }
 
       const L = num('natFarDist', 20);
       const win = collectNatWindows(H);
@@ -1341,8 +1687,6 @@
       const ok = Aeff >= Areq;
       const dmin = win.d;
       const Hq = win.Hq;
-      const Vmin = Math.max(60 * A, 15000);
-
       let dLimit = 30, dNote = '4.3.2 一般场所 ≤30m';
       if (H >= 6) { dLimit = 37.5; dNote = '公共建筑净高 ≥6m 且有自然对流条件可放宽至 37.5m（4.3.2）'; }
       const distOK = L <= dLimit;
@@ -1371,6 +1715,11 @@
       const H = num('natPlumeH', 9);
       const A = num('natPlumeArea', 400);
       const Q = num('natQ', 1500);
+      const caseKey = (function () { const e = document.getElementById('natPlumeCase'); return e ? e.value : 'office_yes'; })();
+      const qcls = natQCaseFromPlume(caseKey);
+      const qsp = natSprinklerFromPlume(caseKey);
+      const qm = q467Min(qcls, qsp, H);
+      const Qeff = Math.max(Q, qm.q);          // 4.6.7：Q 不应小于表 4.6.7 值
       const vInput = num('natWindV', 0.64);
       const top = document.getElementById('natTopVent').value === 'yes';
       const Zin = parseFloat(document.getElementById('natZ').value);
@@ -1382,7 +1731,7 @@
       const Z = (isFinite(Zin) && Zin > 0) ? Zin : Hq;
       const vEff = top ? vInput * 1.4 : vInput;
 
-      const Qc = 0.7 * Q;
+      const Qc = 0.7 * Qeff;
       const Z1 = 0.166 * Math.pow(Qc, 2 / 5);
       const above = Z > Z1;
       let Mp;
@@ -1400,7 +1749,11 @@
       const T = T0 + dT;
       const V = Mp * T / (rho0 * T0);   // m³/s
       const Vh = V * 3600;
-      const Areq = V / vEff;            // m²
+      // 4.6.3-2：>6m 场所计算排烟量不应小于表 4.6.3 插值值；>9m 按 9m、中间线性插值
+      const t463 = (H > 6) ? table463(H, natTableClsFromPlume(caseKey), qsp) : null;
+      const Vtable = t463 ? t463.v : 0;
+      const Vused = Math.max(Vh, Vtable);
+      const Areq = (Vused / 3600) / vEff;   // m²
       const pct = Areq / A * 100;
       const dmin = natStorageDepth(H);
       const dTOK = dT >= 15;
@@ -1413,6 +1766,13 @@
       natBadge(document.getElementById('natDeltaTBadge'), dTOK, '温升正常', '温升不足 15℃，按 4.6.8 需调整');
       document.getElementById('natT').innerText = T.toFixed(1);
       document.getElementById('natVol').innerText = Math.round(Vh);
+      document.getElementById('natQMin').innerText = Math.round(qm.q);
+      document.getElementById('natQUsed').innerText = Math.round(Qeff);
+      document.getElementById('natQNote').innerText = (Qeff > Q
+        ? '（输入 Q=' + Math.round(Q) + ' kW 小于表 4.6.7 下限，已按下限采用）'
+        : '（输入 Q 不低于表 4.6.7 下限）') + (H > 8 && qsp ? '；净高 >8m 有喷淋按无喷淋' : '');
+      document.getElementById('natTable463').innerText = Vtable > 0 ? Math.round(Vtable) : '（H≤6m 不适用）';
+      document.getElementById('natVolUsed').innerText = Math.round(Vused);
       document.getElementById('natStorage2').innerText = dmin.toFixed(2);
       document.getElementById('natClearH2').innerText = Hq.toFixed(2);
       document.getElementById('natVeff').innerText = vEff.toFixed(2);
@@ -1420,8 +1780,11 @@
       document.getElementById('natReqArea2').innerText = Areq.toFixed(2);
       document.getElementById('natReqPct').innerText = pct.toFixed(2);
       document.getElementById('natLowerNote').innerText = (H <= 6)
-        ? '空间净高 ≤6m，按 4.6.3-1 可直接采用面积法（模式 A，≥2% 房间面积）或机械排烟量 max(60A, 15000) m³/h；本模式为羽流法参考值。'
-        : '空间净高 >6m，计算排烟量不应小于表 4.6.3 按净高/场所/喷淋线性插值所得的数值；Q 应按表 4.6.7 取值，请另行复核。';
+        ? '空间净高 ≤6m：按 4.6.3-1 应优先采用模式 A（≥2% 房间面积）或机械排烟量 max(60A, 15000) m³/h；本模式羽流法计算值仅作参考，未取表 4.6.3 下限。'
+        : '空间净高 >6m：按 4.6.3-2 计算排烟量不应小于表 4.6.3 数值（本例 ' + Math.round(Vtable) +
+          ' m³/h），本工具取 max(羽流法 ' + Math.round(Vh) + ', 表值) = ' + Math.round(Vused) +
+          ' m³/h；Q 按表 4.6.7 下限 ' + Math.round(qm.q) + ' kW 校核（采用 ' + Math.round(Qeff) +
+          ' kW）；>9m 按 9m、中间线性插值。';
 
       const winB = collectNatWindows(H);
       const okB = winB.effIn >= Areq;
@@ -1442,6 +1805,163 @@
 
   // 页面加载即生成窗户明细示例（脚本位于 body 末尾，DOM 已就绪）
   initNatWindows();
+
+  // ===== v4 现行规范常量与「应否设排烟」判定 =====
+  // 表 4.6.3：计算排烟量（×10⁴ m³/h），净高档 6/7/8/9m；侧窗口部风速 m/s。>9m 按 9m，中间线性插值（4.6.3 注 1）
+  var T463 = {
+    office:  { no: [12.2, 13.9, 15.8, 17.8], yes: [5.2, 6.3, 7.4, 8.7],  vNo: 0.94, vYes: 0.64 },
+    shop:    { no: [17.6, 19.6, 21.8, 24.2], yes: [7.8, 9.1, 10.6, 12.2], vNo: 1.06, vYes: 0.78 },
+    factory: { no: [15.0, 16.8, 18.9, 21.1], yes: [7.0, 8.2, 9.6, 11.1],  vNo: 1.01, vYes: 0.74 },
+    store:   { no: [30.1, 32.8, 35.4, 38.5], yes: [9.3, 10.8, 12.4, 14.2], vNo: 1.26, vYes: 0.84 }
+  };
+  var HGRID = [6, 7, 8, 9];
+  // 表 4.6.7：火灾达到稳态时热释放速率 Q 下限（kW）；净高 >8m 时按无喷淋（4.6.7）
+  var Q467 = {
+    office:  { no: 6000,  yes: 1500 },
+    shop:    { no: 10000, yes: 3000 },
+    other:   { no: 8000,  yes: 2500 },
+    garage:  { no: 3000,  yes: 1500 },
+    factory: { no: 8000,  yes: 2500 },
+    store:   { no: 20000, yes: 4000 }
+  };
+
+  // 表 4.6.3 插值：返回 {v: m³/h, vWind: m/s, hUsed: m, sprinklerUsed}
+  function table463(H, cls, sprinkler) {
+    const t = T463[cls] || T463.office;
+    const h = Math.max(6, Math.min(9, H));
+    const sp = (H > 8) ? false : sprinkler;      // 4.6.7 / 4.6.3 注：>8m 有喷淋按无喷淋
+    const arr = sp ? t.yes : t.no;
+    const vWind = sp ? t.vYes : t.vNo;
+    let val;
+    if (h <= 6) val = arr[0];
+    else if (h >= 9) val = arr[3];
+    else {
+      const lo = Math.floor(h), i = lo - 6, f = h - lo;
+      val = arr[i] + (arr[i + 1] - arr[i]) * f;
+    }
+    return { v: val * 10000, vWind: vWind, hUsed: h, sprinklerUsed: sp, cls: cls };
+  }
+
+  // 表 4.6.7 Q 下限：返回 {q: kW, sprinklerUsed}
+  function q467Min(cls, sprinkler, H) {
+    const q = Q467[cls] || Q467.office;
+    const sp = (H > 8) ? false : sprinkler;
+    return { q: sp ? q.yes : q.no, sprinklerUsed: sp };
+  }
+
+  // 场所类型下拉显示文本（避免依赖 selectedOptions，兼容本地验证沙箱）
+  var NS_LABEL = {
+    pub_occupied: '公共建筑·房间（经常有人停留）', pub_combustible: '公共建筑·房间（可燃物较多）',
+    atrium: '中庭', corridor_civil: '民用建筑·疏散走道', corridor_ind: '厂房/仓库·疏散走道',
+    entertainment: '歌舞娱乐放映游艺场所', ind_c_ground: '地上丙类生产场所/丙类厂房房间',
+    ind_c_under: '地下/半地下丙类生产场所', ind_d_ground: '地上丁类生产场所',
+    ind_d_under: '地下/半地下丁类生产场所', ind_c_store: '地上丙类库房',
+    nowin_room: '无可开启外窗·房间', nowin_area: '无可开启外窗·区域'
+  };
+
+  // GB 55037-2022 8.2.2 / 8.2.5 逐款判定
+  function judgeNeedSmoke(p) {
+    const hits = [];
+    let required = false;
+    const A = p.A, L = p.L, T = p.totalA;
+    function add(code, txt, req, note) {
+      hits.push({ code: code, text: txt, required: !!req, note: note || '' });
+      if (req) required = true;
+    }
+    switch (p.place) {
+      case 'pub_occupied':
+        add('8.2.2-7', '公共建筑内建筑面积大于 100㎡ 且经常有人停留的房间（本例 A=' + A.toFixed(0) + '㎡）',
+            A > 100, '前提：经常有人停留；A>100㎡ 应设置'); break;
+      case 'pub_combustible':
+        add('8.2.2-8', '公共建筑内建筑面积大于 300㎡ 且可燃物较多的房间（本例 A=' + A.toFixed(0) + '㎡）',
+            A > 300, '前提：可燃物较多；A>300㎡ 应设置'); break;
+      case 'atrium':
+        add('8.2.2-9', '中庭', true, '中庭无面积豁免，凡中庭均应设置；定义见 GB 51251-2017 2.1.1'); break;
+      case 'corridor_civil':
+        add('8.2.2-10', '民用建筑内长度大于 20m 的疏散走道（本例 L=' + L.toFixed(0) + 'm）',
+            L > 20, 'L>20m 应设置'); break;
+      case 'corridor_ind': {
+        const lim = p.h32 ? 20 : 40;
+        add('8.2.2-10', '厂房 / 仓库内疏散走道：' + (p.h32 ? '建筑高度>32m 时 L>20m' : '其他 L>40m') +
+            '（本例 L=' + L.toFixed(0) + 'm，阈值 ' + lim + 'm）', L > lim, '按建筑高度是否 >32m 取 20m / 40m'); break;
+      }
+      case 'entertainment':
+        if (p.underground || p.floor4plus)
+          add('8.2.2-6', '歌舞娱乐放映游艺场所设于地下 / 半地下或地上第四层及以上楼层', true, '此情形无面积条件');
+        else
+          add('8.2.2-6', '歌舞娱乐放映游艺场所设于其他楼层且房间总建筑面积大于 100㎡（本例 ' + T.toFixed(0) + '㎡）',
+              T > 100, 'T>100㎡ 应设置'); break;
+      case 'ind_c_ground':
+        add('8.2.2-1', '地上丙类生产场所 / 丙类厂房内地上房间：A>300㎡ 且经常有人停留或可燃物较多（本例 A=' + A.toFixed(0) + '㎡）',
+            A > 300 && p.occupied, '两条件需同时满足'); break;
+      case 'ind_c_under':
+        add('8.2.2-2', '地下 / 半地下丙类生产场所：A>100㎡（本例 A=' + A.toFixed(0) + '㎡）', A > 100, ''); break;
+      case 'ind_d_ground':
+        add('8.2.2-3', '地上丁类生产场所（高温生产工艺丁类厂房除外）：A>5000㎡（本例 A=' + A.toFixed(0) + '㎡）',
+            A > 5000, '高温生产工艺丁类厂房不适用本款'); break;
+      case 'ind_d_under':
+        add('8.2.2-4', '地下 / 半地下丁类生产场所：A>1000㎡（本例 A=' + A.toFixed(0) + '㎡）', A > 1000, ''); break;
+      case 'ind_c_store':
+        add('8.2.2-5', '地上丙类库房：A>300㎡（本例 A=' + A.toFixed(0) + '㎡）', A > 300, ''); break;
+      case 'nowin_room':
+        add('8.2.5-1', '经常有人停留或可燃物较多且无可开启外窗的房间：A>50㎡（本例 A=' + A.toFixed(0) + '㎡）',
+            A > 50 && p.occupied, '本类型特指无可开启外窗房间'); break;
+      case 'nowin_area':
+        add('8.2.5-2', '无可开启外窗、单个房间 ≤50㎡ 但总建筑面积 >200㎡ 的区域（本例 ' + T.toFixed(0) + '㎡）',
+            T > 200 && p.occupied, '按区域总建筑面积判定'); break;
+      default:
+        add('—', '未识别的场所类型', false, '请重新选择');
+    }
+    return { required: required, hits: hits };
+  }
+
+  function calcNeedSmoke() {
+    const num = function (id, d) {
+      const e = document.getElementById(id);
+      const v = parseFloat(e && e.value);
+      return isFinite(v) ? v : d;
+    };
+    const ck = function (id) { const e = document.getElementById(id); return !!(e && e.checked); };
+    const p = {
+      place: document.getElementById('nsPlace').value,
+      A: num('nsArea', 120), L: num('nsCorridorL', 25), totalA: num('nsTotalArea', 150),
+      underground: ck('nsUnderground'), floor4plus: ck('nsFloor4'),
+      h32: ck('nsH32'), occupied: ck('nsOccupied')
+    };
+    const r = judgeNeedSmoke(p);
+    const v = document.getElementById('nsVerdict');
+    let h = '<div class="ct">判定结论（GB 55037-2022 8.2，全文强制）</div>';
+    h += '<div class="crow ' + (r.required ? 'bad' : 'good') + '">' +
+         '<span><strong>' + (r.required ? '应设置排烟等烟气控制措施' : '按所列条款可不设置排烟设施') + '</strong></span>' +
+         '<span>场所：' + (NS_LABEL[p.place] || p.place) + '</span>' +
+         '<span>命中 ' + r.hits.filter(function (x) { return x.required; }).length + ' 条应设置条款</span>' +
+         '</div>';
+    h += '<div class="crow"><span>判定输入</span><span>A=' + p.A.toFixed(0) + '㎡</span>' +
+         '<span>L=' + p.L.toFixed(0) + 'm</span><span>总建筑面积=' + p.totalA.toFixed(0) + '㎡</span>' +
+         '<span>附加：' + (p.underground ? '地下 ' : '') + (p.floor4plus ? '4层及以上 ' : '') +
+         (p.h32 ? 'H>32m ' : '') + (p.occupied ? '常有人/可燃物多' : '非常有人/可燃物少') + '</span></div>';
+    h += '<div class="crow warn"><span><strong>后续计算</strong></span>' +
+         '<span>应设排烟 → 到「排烟风管与风口尺寸校核与选型」页签按 4.6.3 算量并做风口 / 风管 / 补风校核</span>' +
+         '<span>或到「自然排烟计算（窗户明细）」页签按 4.6.3 与 4.6.5 算有效开窗面积</span>' +
+         '<span>同一防烟分区应采用同一种排烟方式（GB 55036-2022 11.3.1，现行强条；GB 51251-2017 4.1.1 优先自然排烟）</span></div>';
+    v.innerHTML = h;
+
+    let hs = '<div class="section-title">逐条对照（' + r.hits.length + ' 条）</div>';
+    r.hits.forEach(function (x) {
+      hs += '<div class="ns-hit ' + (x.required ? 'yes' : 'no') + '">' +
+            '<span class="cd">' + x.code + '</span>' +
+            '<span><strong>' + (x.required ? '✔ 应设置' : '— 未达到设置条件') + '</strong>　' + x.text + '</span>' +
+            (x.note ? '<span style="color:#595959;">' + x.note + '</span>' : '') + '</div>';
+    });
+    document.getElementById('nsHits').innerHTML = hs;
+    document.getElementById('nsBasis').innerHTML =
+      '<strong>依据与版本：</strong><br>' +
+      'GB 55037-2022《建筑防火通用规范》8.2.2（十款）、8.2.3（汽车库）、8.2.4（隧道）、8.2.5（无可开启外窗房间/区域）——2023-06-01 实施、全文强制，现行标准与之不一致者以其为准。<br>' +
+      'GB 55036-2022《消防设施通用规范》11.1.4（风机公称风量 ≥1.2×计算所需风量）、11.3.1（同一防烟分区同一种排烟方式）。<br>' +
+      'GB 51251-2017 4.1.1（优先自然排烟）、4.6.3（排烟量）、4.6.5（中庭）、2.1.1（中庭定义：贯通≥3 层、对边最小净距 ≥6m、最小投影面积 >100m²、二层及以上周边有连通场所或回廊）。<br>' +
+      '表 4.2.4「净高 >6m 且具有自然对流条件时长边 ≤75m」仅见于考试资料，国标表注未载，<strong>本工具不采信</strong>；按表 4.2.4 正文 H>6m 长边 ≤60m 执行。';
+    document.getElementById('nsResult').style.display = 'block';
+  }
 
   function matchStandardSize(area) {
     const standardSizes = [
