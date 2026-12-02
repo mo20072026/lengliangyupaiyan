@@ -347,6 +347,18 @@
     .ns-hit.no  { background: #f6ffed; border-color: #b7eb8f; }
     .ns-hit .cd { font-weight: 700; color: #1d39c4; min-width: 92px; }
     .ns-boundary { font-size: 12px; line-height: 1.9; color: #8c6b00; }
+    .ns-field .ns-hintline { font-size: 12px; line-height: 1.5; color: #1d39c4;
+      margin-top: 4px; min-height: 18px; }
+    .ns-field.off { opacity: .55; }
+    .ns-field.off input { background: #f2f3f5; border-color: #d9d9d9;
+      color: #8c8c8c; cursor: not-allowed; }
+    .ns-field.off label { color: #8c8c8c; }
+    .ns-field.off .ns-hintline { color: #8c8c8c; }
+    .ns-checks label.off { opacity: .45; }
+    .ns-checks label.off input { cursor: not-allowed; }
+    .ns-input-tip { font-size: 12px; line-height: 1.7; color: #1d39c4;
+      background: #f0f5ff; border: 1px solid #adc6ff; border-radius: 6px;
+      padding: 7px 10px; margin: 0 0 12px; }
   </style>
 </head>
 <body>
@@ -801,7 +813,7 @@
     <div class="form-grid">
       <div class="form-group">
         <label>场所 / 部位类型:</label>
-        <select id="nsPlace">
+        <select id="nsPlace" onchange="syncNeedSmokeInputs()">
           <option value="pub_occupied" selected>公共建筑 · 房间（经常有人停留，8.2.2-7）</option>
           <option value="pub_combustible">公共建筑 · 房间（可燃物较多，8.2.2-8）</option>
           <option value="atrium">中庭（8.2.2-9，无面积阈值）</option>
@@ -817,27 +829,31 @@
           <option value="nowin_area">无可开启外窗 · 区域（8.2.5-2）</option>
         </select>
       </div>
-      <div class="form-group">
-        <label>建筑面积 A (m²，房间 / 生产场所 / 库房):</label>
+      <div class="form-group ns-field" id="nsGrpA">
+        <label id="nsLblA">建筑面积 A (m²)</label>
         <input type="number" id="nsArea" value="120" min="0" step="1">
+        <div class="ns-hintline" id="nsHintA">判定阈值：A &gt; 100 ㎡</div>
       </div>
-      <div class="form-group">
-        <label>疏散走道长度 L (m，走道类判定用):</label>
-        <input type="number" id="nsCorridorL" value="25" min="0" step="1">
+      <div class="form-group ns-field off" id="nsGrpL">
+        <label id="nsLblL">疏散走道长度 L (m)</label>
+        <input type="number" id="nsCorridorL" value="25" min="0" step="1" disabled>
+        <div class="ns-hintline" id="nsHintL">本类型不适用</div>
       </div>
-      <div class="form-group">
-        <label>房间总建筑面积 (m²，歌舞娱乐 / 无窗区域用):</label>
-        <input type="number" id="nsTotalArea" value="150" min="0" step="1">
+      <div class="form-group ns-field off" id="nsGrpT">
+        <label id="nsLblT">房间总建筑面积 (m²)</label>
+        <input type="number" id="nsTotalArea" value="150" min="0" step="1" disabled>
+        <div class="ns-hintline" id="nsHintT">本类型不适用</div>
       </div>
     </div>
+    <div class="ns-input-tip" id="nsInputTip">当前场所只需填写「建筑面积 A（m²）」，其余数值框与不适用的附加条件已置灰</div>
     <div class="section-title">2. 附加条件（影响命中条款）</div>
     <div class="ns-checks">
-      <label><input type="checkbox" id="nsUnderground"> 地下 / 半地下</label>
-      <label><input type="checkbox" id="nsFloor4"> 地上第四层及以上楼层</label>
-      <label><input type="checkbox" id="nsH32"> 建筑高度 &gt; 32m（厂房 / 仓库走道阈值 20m / 40m）</label>
-      <label><input type="checkbox" id="nsOccupied" checked> 经常有人停留或可燃物较多</label>
+      <label id="nsChkUnderground" class="off"><input type="checkbox" id="nsUnderground" onchange="syncNeedSmokeInputs()" disabled> 地下 / 半地下</label>
+      <label id="nsChkFloor4" class="off"><input type="checkbox" id="nsFloor4" onchange="syncNeedSmokeInputs()" disabled> 地上第四层及以上楼层</label>
+      <label id="nsChkH32" class="off"><input type="checkbox" id="nsH32" onchange="syncNeedSmokeInputs()" disabled> 建筑高度 &gt; 32m（厂房 / 仓库走道取 20m 阈值）</label>
+      <label id="nsChkOccupied" class="off"><input type="checkbox" id="nsOccupied" onchange="syncNeedSmokeInputs()" disabled> 经常有人停留或可燃物较多</label>
     </div>
-    <div class="nat-hint">「经常有人停留或可燃物较多」是 8.2.2-1、8.2.2-7、8.2.5 等条款的前提；若实际不满足，相应条款不适用，请以建筑实际使用功能复核。8.2.5 两类场所本身即指「无可开启外窗」，已按无外窗判定。</div>
+    <div class="nat-hint">附加条件按上方「场所 / 部位类型」自动启用，不适用的条件会置灰且不参与判定。「经常有人停留或可燃物较多」是 8.2.2-1、8.2.2-7、8.2.5 等条款的前提；若实际不满足，相应条款不适用，请以建筑实际使用功能复核。8.2.5 两类场所本身即指「无可开启外窗」，已按无外窗判定。</div>
 
     <button class="btn-submit" onclick="calcNeedSmoke()">一键判定应否设置排烟</button>
 
@@ -1859,6 +1875,80 @@
     nowin_room: '无可开启外窗·房间', nowin_area: '无可开启外窗·区域'
   };
 
+  // v5：按场所类型联动，只启用 1 个数值输入与相关附加条件
+  var NS_INPUT_MATRIX = {
+    pub_occupied:    { field: 'A', thr: 'A &gt; 100 ㎡', checks: [] },
+    pub_combustible: { field: 'A', thr: 'A &gt; 300 ㎡', checks: [] },
+    atrium:          { field: '',  thr: '中庭无面积豁免，凡中庭均应设置', checks: [] },
+    corridor_civil:  { field: 'L', thr: 'L &gt; 20 m', checks: [] },
+    corridor_ind:    { field: 'L', thr: 'H&gt;32m 时 L&gt;20m，其他 L&gt;40m', checks: ['nsH32'] },
+    entertainment:   { field: 'T', thr: '房间总建筑面积 T &gt; 100 ㎡', checks: ['nsUnderground', 'nsFloor4'] },
+    ind_c_ground:    { field: 'A', thr: 'A &gt; 300 ㎡ 且经常有人停留或可燃物较多', checks: ['nsOccupied'] },
+    ind_c_under:     { field: 'A', thr: 'A &gt; 100 ㎡', checks: [] },
+    ind_d_ground:    { field: 'A', thr: 'A &gt; 5000 ㎡', checks: [] },
+    ind_d_under:     { field: 'A', thr: 'A &gt; 1000 ㎡', checks: [] },
+    ind_c_store:     { field: 'A', thr: 'A &gt; 300 ㎡', checks: [] },
+    nowin_room:      { field: 'A', thr: 'A &gt; 50 ㎡ 且经常有人停留或可燃物较多', checks: ['nsOccupied'] },
+    nowin_area:      { field: 'T', thr: '总建筑面积 T &gt; 200 ㎡', checks: ['nsOccupied'] }
+  };
+  var NS_FIELD_META = {
+    A: { grp: 'nsGrpA', input: 'nsArea',      hint: 'nsHintA', name: '建筑面积 A（m²）' },
+    L: { grp: 'nsGrpL', input: 'nsCorridorL', hint: 'nsHintL', name: '疏散走道长度 L（m）' },
+    T: { grp: 'nsGrpT', input: 'nsTotalArea', hint: 'nsHintT', name: '房间总建筑面积（m²）' }
+  };
+  var NS_CHECK_META = {
+    nsUnderground: { label: 'nsChkUnderground' },
+    nsFloor4:      { label: 'nsChkFloor4' },
+    nsH32:         { label: 'nsChkH32' },
+    nsOccupied:    { label: 'nsChkOccupied' }
+  };
+  function nsActiveField(place) {
+    var cfg = NS_INPUT_MATRIX[place] || { field: '', thr: '请重新选择场所类型', checks: [] };
+    var f = cfg.field;
+    var noArea = false;
+    if (place === 'entertainment') {
+      var u = document.getElementById('nsUnderground');
+      var g = document.getElementById('nsFloor4');
+      if ((u && u.checked) || (g && g.checked)) { f = ''; noArea = true; }
+    }
+    if (place === 'atrium') noArea = true;
+    return { field: f, thr: cfg.thr, checks: cfg.checks, noArea: noArea };
+  }
+  function syncNeedSmokeInputs() {
+    var pe = document.getElementById('nsPlace');
+    var st = nsActiveField(pe ? pe.value : '');
+    Object.keys(NS_FIELD_META).forEach(function (k) {
+      var m = NS_FIELD_META[k];
+      var on = (k === st.field);
+      var grp = document.getElementById(m.grp);
+      var inp = document.getElementById(m.input);
+      var hint = document.getElementById(m.hint);
+      if (grp) grp.classList.toggle('off', !on);
+      if (inp) inp.disabled = !on;
+      if (hint) hint.innerHTML = on ? ('判定阈值：' + st.thr) : '本类型不适用';
+    });
+    Object.keys(NS_CHECK_META).forEach(function (id) {
+      var m = NS_CHECK_META[id];
+      var on = st.checks.indexOf(id) >= 0;
+      var e = document.getElementById(id);
+      var lab = document.getElementById(m.label);
+      if (e) { e.disabled = !on; if (!on) e.checked = false; }
+      if (lab) lab.classList.toggle('off', !on);
+    });
+    var tip = document.getElementById('nsInputTip');
+    if (tip) tip.innerHTML = st.field
+      ? ('当前场所只需填写「' + NS_FIELD_META[st.field].name + '」，其余数值框与不适用的附加条件已置灰')
+      : (placeNoAreaText(pe ? pe.value : '', st));
+    return st;
+  }
+  function placeNoAreaText(place, st) {
+    if (place === 'entertainment' && st.noArea)
+      return '歌舞娱乐场所设于地下 / 半地下或地上第四层及以上楼层：按 8.2.2-6 无面积条件，无需填写数值';
+    if (place === 'atrium')
+      return '中庭按 8.2.2-9 无面积豁免，无需填写数值';
+    return '本类型无需填写数值，其余数值框已置灰';
+  }
+
   // GB 55037-2022 8.2.2 / 8.2.5 逐款判定
   function judgeNeedSmoke(p) {
     const hits = [];
@@ -1921,10 +2011,13 @@
       const v = parseFloat(e && e.value);
       return isFinite(v) ? v : d;
     };
-    const ck = function (id) { const e = document.getElementById(id); return !!(e && e.checked); };
+    const ck = function (id) { const e = document.getElementById(id); return !!(e && e.checked && !e.disabled); };
+    const st = syncNeedSmokeInputs();
     const p = {
       place: document.getElementById('nsPlace').value,
-      A: num('nsArea', 120), L: num('nsCorridorL', 25), totalA: num('nsTotalArea', 150),
+      A: st.field === 'A' ? num('nsArea', 120) : 0,
+      L: st.field === 'L' ? num('nsCorridorL', 25) : 0,
+      totalA: st.field === 'T' ? num('nsTotalArea', 150) : 0,
       underground: ck('nsUnderground'), floor4plus: ck('nsFloor4'),
       h32: ck('nsH32'), occupied: ck('nsOccupied')
     };
@@ -1936,10 +2029,19 @@
          '<span>场所：' + (NS_LABEL[p.place] || p.place) + '</span>' +
          '<span>命中 ' + r.hits.filter(function (x) { return x.required; }).length + ' 条应设置条款</span>' +
          '</div>';
-    h += '<div class="crow"><span>判定输入</span><span>A=' + p.A.toFixed(0) + '㎡</span>' +
-         '<span>L=' + p.L.toFixed(0) + 'm</span><span>总建筑面积=' + p.totalA.toFixed(0) + '㎡</span>' +
-         '<span>附加：' + (p.underground ? '地下 ' : '') + (p.floor4plus ? '4层及以上 ' : '') +
-         (p.h32 ? 'H>32m ' : '') + (p.occupied ? '常有人/可燃物多' : '非常有人/可燃物少') + '</span></div>';
+    const usedTxt = st.field === 'A' ? ('A = ' + p.A.toFixed(0) + ' ㎡')
+      : st.field === 'L' ? ('L = ' + p.L.toFixed(0) + ' m')
+      : st.field === 'T' ? ('房间总建筑面积 = ' + p.totalA.toFixed(0) + ' ㎡')
+      : '无需数值（无面积条件 / 中庭无面积豁免）';
+    const checkNames = { nsUnderground: '地下/半地下', nsFloor4: '4层及以上',
+      nsH32: 'H>32m', nsOccupied: '常有人/可燃物多' };
+    const extraTxt = st.checks.length ? st.checks.map(function (id) {
+      const e = document.getElementById(id);
+      return checkNames[id] + '=' + (e && e.checked ? '是' : '否');
+    }).join('、') : '本类型无附加条件';
+    h += '<div class="crow"><span>判定输入</span><span>' + usedTxt + '</span>' +
+         '<span>阈值：' + st.thr + '</span>' +
+         '<span>附加条件：' + extraTxt + '</span></div>';
     h += '<div class="crow warn"><span><strong>后续计算</strong></span>' +
          '<span>应设排烟 → 到「排烟风管与风口尺寸校核与选型」页签按 4.6.3 算量并做风口 / 风管 / 补风校核</span>' +
          '<span>或到「自然排烟计算（窗户明细）」页签按 4.6.3 与 4.6.5 算有效开窗面积</span>' +
@@ -1998,6 +2100,9 @@
     }
     return `建议增大管道截面 (≥ ${area.toFixed(2)} m²)`;
   }
+
+  // v5：页面载入后按默认场所类型初始化输入区（后置灰不适用的数值框与附加条件）
+  syncNeedSmokeInputs();
 </script>
 
 </body>
